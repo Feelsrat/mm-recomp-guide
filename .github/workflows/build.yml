@@ -1,0 +1,58 @@
+name: Build mod
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 make zip cmake ninja-build
+          sudo ln -sf /usr/bin/clang-18 /usr/local/bin/clang
+          sudo ln -sf /usr/bin/ld.lld-18 /usr/local/bin/ld.lld
+
+      - name: Cache RecompModTool
+        id: modtool-cache
+        uses: actions/cache@v4
+        with:
+          path: tools/RecompModTool
+          key: recompmodtool-${{ runner.os }}-v1
+
+      - name: Build RecompModTool
+        if: steps.modtool-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --recursive --depth 1 https://github.com/N64Recomp/N64Recomp.git /tmp/N64Recomp
+          cmake -S /tmp/N64Recomp -B /tmp/N64Recomp/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/N64Recomp/build --target RecompModTool
+          mkdir -p tools
+          cp /tmp/N64Recomp/build/RecompModTool tools/
+
+      - name: Build mod
+        run: |
+          make -j"$(nproc)"
+          ./tools/RecompModTool mod.toml build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mm_guide
+          path: build/*.nrm
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/*.nrm

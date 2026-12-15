@@ -1,0 +1,35 @@
+# Mod config for the Majora's Mask: Recompiled guide mod.
+
+[manifest]
+id = "feelsrat_mm_guide"
+version = "0.1.0"
+display_name = "Termina Guide"
+description = """
+An in-game guide and progress tracker for Majora's Mask: Recompiled.
+
+Open the guide with the button combo set in this mod's options (default: hold L and press D-Pad Up). \
+It shows your progress read straight from your save: masks, boss remains, songs and stray fairies.
+
+Early version (0.1). Quest steps, location lists and in-world markers are coming next."""
+short_description = "In-game progress tracker and guide."
+authors = [ "Feelsrat" ]
+game_id = "mm"
+minimum_recomp_version = "1.2.2"
+dependencies = [ ]
+optional_dependencies = [ ]
+native_libraries = [ ]
+
+[inputs]
+elf_path = "build/mod.elf"
+mod_filename = "mm_guide"
+func_reference_syms_file = "Zelda64RecompSyms/mm.us.rev1.syms.toml"
+data_reference_syms_files = [ "Zelda64RecompSyms/mm.us.rev1.datasyms.toml", "Zelda64RecompSyms/mm.us.rev1.datasyms_static.toml" ]
+additional_files = [ ]
+
+[[manifest.config_options]]
+id = "open_combo"
+name = "Open guide with"
+description = "Button combo that opens and closes the guide panel."
+type = "Enum"
+options = [ "L + D-Pad Up", "L + R", "D-Pad Down" ]
+default = "L + D-Pad Up"
