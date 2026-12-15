@@ -188,6 +188,61 @@ static bool world_is_collectible_actor(s16 id) {
            (id == ACTOR_EN_ITEM00) || world_is_fairy_container(id);
 }
 
+// Nearest uncollected tracked object of `kind` in the current scene (live actors in loaded rooms plus
+// room-file entries for the others). Returns how many are left; fills outAnchor with the nearest one.
+static s32 world_nearest_of_kind(PlayState* play, u8 kind, Vec3f* outAnchor) {
+    Player* player = GET_PLAYER(play);
+    s32 left = 0;
+    f32 best = 1e30f;
+    s32 cat;
+    s32 i;
+
+    for (cat = 0; cat < ACTORCAT_MAX; cat++) {
+        Actor* actor = play->actorCtx.actorLists[cat].first;
+        s32 guard = 0;
+
+        while ((actor != NULL) && (guard++ < 512)) {
+            WorldObj obj;
+
+            if ((actor->update != NULL) && (actor->init == NULL) && world_is_collectible_actor(actor->id) &&
+                (actor->id != ACTOR_EN_ELFBUB) && world_classify(actor->id, world_live_params(actor), &obj) &&
+                (obj.kind == kind) && !world_flag_collected(play, &obj)) {
+                Vec3f a = actor->focus.pos;
+                f32 d;
+
+                a.y += 25.0f;
+                d = Math_Vec3f_DistXYZ(&player->actor.world.pos, &a);
+                left++;
+                if (d < best) {
+                    best = d;
+                    *outAnchor = a;
+                }
+            }
+            actor = actor->next;
+        }
+    }
+    for (i = 0; i < gWorldStaticCount; i++) {
+        WorldObj* obj = &gWorldStatic[i];
+
+        if ((obj->kind != kind) || world_room_loaded(play, obj->room) || world_flag_collected(play, obj)) {
+            continue;
+        }
+        {
+            Vec3f a = obj->pos;
+            f32 d;
+
+            a.y += 60.0f;
+            d = Math_Vec3f_DistXYZ(&player->actor.world.pos, &a);
+            left++;
+            if (d < best) {
+                best = d;
+                *outAnchor = a;
+            }
+        }
+    }
+    return left;
+}
+
 static void world_resolve_target(PlayState* play) {
     const char* name = NULL;
     s16 sceneId = -1;
@@ -257,6 +312,32 @@ static void world_resolve_target(PlayState* play) {
         str_cat(sHudLine, sizeof(sHudLine), "> ");
         str_cat(sHudLine, sizeof(sHudLine), guide_scene_name(sceneId));
         return;
+    }
+
+    // Summary targets ("all stray fairies here", spider house tokens): point at the nearest one left.
+    if ((gGuideTarget.type == TARGET_LOCATION) && (player != NULL) &&
+        ((gGuideLocations[gGuideTarget.index].checkType == CHECK_STRAY_FAIRY) ||
+         (gGuideLocations[gGuideTarget.index].checkType == CHECK_SKULL_COUNT))) {
+        u8 kind = (gGuideLocations[gGuideTarget.index].checkType == CHECK_STRAY_FAIRY) ? LOC_STRAY_FAIRY
+                                                                                         : LOC_GOLD_SKULLTULA;
+        s32 left = world_nearest_of_kind(play, kind, &sTargetAnchor);
+
+        if (left > 0) {
+            f32 dist = Math_Vec3f_DistXYZ(&player->actor.world.pos, &sTargetAnchor);
+            s32 meters = (s32)(dist * 0.03f);
+
+            sTargetHere = true;
+            sTargetName[0] = '\0';
+            str_cat(sTargetName, sizeof(sTargetName), (kind == LOC_STRAY_FAIRY) ? "Nearest fairy" : "Nearest token");
+            str_cat(sStatus, sizeof(sStatus), sTargetName);
+            str_cat(sStatus, sizeof(sStatus), " - ");
+            str_cat_int(sStatus, sizeof(sStatus), meters);
+            str_cat(sStatus, sizeof(sStatus), "m, ");
+            str_cat_int(sStatus, sizeof(sStatus), left);
+            str_cat(sStatus, sizeof(sStatus), " left here");
+            str_cat(sHudLine, sizeof(sHudLine), sStatus);
+            return;
+        }
     }
 
     if ((sceneId >= 0) && (actorId >= 0) && (player != NULL) &&
@@ -449,16 +530,6 @@ void guide_world_update(PlayState* play) {
     }
     world_sort_markers(play);
 
-    // Test marker: a target-colored marker above Link, so drawing can be checked anywhere.
-    if (gGuideDebug && (GET_PLAYER(play) != NULL) && (gWorldMarkerCount < WORLD_FRAME_MAX)) {
-        Vec3f p = GET_PLAYER(play)->actor.world.pos;
-        p.y += 90.0f;
-        gWorldMarkers[gWorldMarkerCount].pos = p;
-        gWorldMarkers[gWorldMarkerCount].kind = LOC_OTHER;
-        gWorldMarkers[gWorldMarkerCount].isTarget = true;
-        gWorldMarkers[gWorldMarkerCount].room = -1;
-        gWorldMarkerCount++;
-    }
 }
 
 const char* guide_world_debug_text(PlayState* play) {

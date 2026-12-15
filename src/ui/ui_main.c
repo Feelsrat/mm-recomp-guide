@@ -24,7 +24,7 @@ static bool sInitialized = false;
 static bool sFrozeGame = false;
 static u16 sSwallowButtons = 0;
 static u32 sFrame = 0;
-u8 gGuideDebug = 1;
+u8 gGuideDebug = 0;
 
 // ---------------------------------------------------------------------------------------------
 // Settings: defaults come from the mod config (read-only from code). Each option is re-read every
