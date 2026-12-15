@@ -41,6 +41,13 @@ typedef enum GuideCap {
     // World state / progress milestones
     CAP_WOODFALL_CLEARED, CAP_SNOWHEAD_CLEARED, CAP_GREAT_BAY_CLEARED, CAP_STONE_TOWER_CLEARED,
     CAP_IKANA_CANYON_ACCESS, CAP_STONE_TOWER_INVERTED_ACCESS,
+    // ---- added by the data team (appended; earlier values unchanged) ----
+    // Boss remains (permanent quest items).
+    CAP_REMAINS_ODOLWA, CAP_REMAINS_GOHT, CAP_REMAINS_GYORG, CAP_REMAINS_TWINMOLD,
+    // Derived access milestones (computed from other caps using the logic source, see docs/DATA_SOURCES.md).
+    CAP_GREAT_BAY_TEMPLE_ACCESS, CAP_STONE_TOWER_TEMPLE_ACCESS, CAP_MOON_ACCESS,
+    // All 20 non-transformation masks (needed for the Fierce Deity's Mask).
+    CAP_ALL_MASKS,
     CAP_COUNT
 } GuideCap;
 
