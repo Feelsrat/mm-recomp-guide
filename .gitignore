@@ -11,4 +11,4 @@
 patches.map
 build/
 .vscode/settings.json
-tools/
+tools/bin/
