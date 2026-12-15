@@ -1,4 +1,4 @@
-// Termina Guide, world team: runtime scene scan.
+// Hero's Journal, world team: runtime scene scan.
 //
 // Two sources of tracked objects, both read from the running game:
 //  (a) live actors in play->actorCtx.actorLists (rooms that are loaded right now);

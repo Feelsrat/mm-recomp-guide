@@ -1,4 +1,4 @@
-# Termina Guide
+# Hero's Journal
 
 An in-game guide and progress tracker mod for **Zelda 64: Recompiled** (Majora's Mask), built for the
 [Android port](https://github.com/linkzenic/Zelda64Recomp-Android) but compatible with PC too.
@@ -28,7 +28,7 @@ All of it is read from your live save and from the game's own scene data while y
 1. Download `mm_guide.nrm` from the [latest release](../../releases) (or from the newest "Build mod" run under the **Actions** tab, in the `mm_guide` artifact zip).
 2. Open Zelda 64: Recompiled on your phone and go to the **Mods** menu.
 3. Choose the install option and pick `mm_guide.nrm` with the Android file picker. (The port keeps mods in its `Zelda64/mods/` folder, so copying the file there also works.)
-4. Make sure **Termina Guide** is switched on in the mod list, then start or continue your game.
+4. Make sure **Hero's Journal** is switched on in the mod list, then start or continue your game.
 5. Optional: in the mod's options you can change the open combo to **L + R** or **D-Pad Down**, which can be easier with touch controls.
 
 The mod is pure game code (a `.nrm` with no native library), which is the kind of mod the Android port can load.

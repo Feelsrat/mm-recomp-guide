@@ -1,4 +1,4 @@
-"""Termina Guide dataset (human-readable). Read by tools/data/generate.py and tools/data/validate.py.
+"""Hero's Journal dataset (human-readable). Read by tools/data/generate.py and tools/data/validate.py.
 
 Every symbolic name (SCENE_*, ACTOR_*, WEEKEVENTREG_*, SLOT_*, QUEST_*, GI_*, ITEM00_*) is resolved by the C compiler
 against the zeldaret/mm decompilation headers, and validate.py checks that each one exists there.

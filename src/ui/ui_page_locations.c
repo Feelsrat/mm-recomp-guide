@@ -1,4 +1,4 @@
-// Termina Guide UI: Locations tab.
+// Hero's Journal UI: Locations tab.
 //
 // The table can have hundreds of entries, so the list is "virtual": a fixed pool of LOC_PAGE_SIZE row widgets
 // is built once and filled from the filtered index list, a page at a time. Filtering only touches arrays;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the Termina Guide dataset against the zeldaret/mm decompilation.
+"""Validate the Hero's Journal dataset against the zeldaret/mm decompilation.
 
 Usage (from the repository root):   python3 -I tools/data/validate.py
 Exit status 0 when every check passes.

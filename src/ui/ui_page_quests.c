@@ -1,4 +1,4 @@
-// Termina Guide UI: Quests tab. One card per quest: current step (title, detail, where, what you need),
+// Hero's Journal UI: Quests tab. One card per quest: current step (title, detail, where, what you need),
 // a step list that can be expanded, and "Track" which makes the quest the current objective.
 #include "ui_internal.h"
 

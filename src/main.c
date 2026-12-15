@@ -1,4 +1,4 @@
-// Termina Guide: init and per-frame glue. Each team's code lives in src/data, src/world, src/ui.
+// Hero's Journal: init and per-frame glue. Each team's code lives in src/data, src/world, src/ui.
 #include "modding.h"
 #include "global.h"
 #include "recomputils.h"

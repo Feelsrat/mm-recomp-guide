@@ -1,4 +1,4 @@
-// Termina Guide, data team runtime: capabilities, requirement evaluation, collected/done checks, scene names.
+// Hero's Journal, data team runtime: capabilities, requirement evaluation, collected/done checks, scene names.
 //
 // Every save field and macro used here is from the zeldaret/mm decompilation (see docs/DATA_SOURCES.md):
 //   include/z64save.h     SaveContext / SaveInfo layout, CHECK_WEEKEVENTREG, CHECK_QUEST_ITEM, GET_CUR_EQUIP_VALUE,

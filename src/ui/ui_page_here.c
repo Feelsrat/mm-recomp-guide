@@ -1,4 +1,4 @@
-// Termina Guide UI: "This area" tab.
+// Hero's Journal UI: "This area" tab.
 //
 // Lists every fairy, Gold Skulltula, chest and freestanding heart piece the room scan found in the
 // current scene (all rooms, read from the game's own room data), with GOT/MISSING, how far and how high

@@ -1,4 +1,4 @@
-// Shared interface between the parts of Termina Guide.
+// Shared interface between the parts of Hero's Journal.
 //
 // Ownership (one owner per file, so parallel work never collides):
 //   src/guide.h                 shared interface (this file, change only by agreement)

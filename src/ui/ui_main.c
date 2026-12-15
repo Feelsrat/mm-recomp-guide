@@ -1,4 +1,4 @@
-// Termina Guide UI: entry points, input handling, freezing the game, settings sync.
+// Hero's Journal UI: entry points, input handling, freezing the game, settings sync.
 //
 // Opening the guide
 //  - During gameplay: the combo from the mod's config ("open_combo"). The game is frozen with its own

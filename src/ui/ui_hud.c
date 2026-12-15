@@ -1,4 +1,4 @@
-// Termina Guide UI: the on-screen objective line and the "L  Guide" prompt in the pause menu.
+// Hero's Journal UI: the on-screen objective line and the "L  Guide" prompt in the pause menu.
 //
 // Its own recompui context that captures neither input nor mouse, so the game keeps all controls (and touch
 // controls keep working). The line sits at the top centre: the MM HUD uses the top-left (hearts, magic),

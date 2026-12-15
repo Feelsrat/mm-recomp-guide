@@ -1,4 +1,4 @@
-// Termina Guide UI: small helpers (strings, colors, element shortcuts, names).
+// Hero's Journal UI: small helpers (strings, colors, element shortcuts, names).
 #include "ui_internal.h"
 
 const RecompuiColor kUiText = { 242, 242, 242, 255 };

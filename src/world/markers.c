@@ -1,4 +1,4 @@
-// Termina Guide, world team: per-frame update, 3D markers and the off-screen target hint.
+// Hero's Journal, world team: per-frame update, 3D markers and the off-screen target hint.
 //
 // Draw point: a return hook on Attention_Draw (z_actor.c). It is called from Interface_Draw
 // (z_parameter.c; also from the recomp's patched Interface_Draw) after the minimap, when the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the C data tables of Termina Guide from tools/data/dataset.py and tools/data/mmr_reqs.json.
+"""Generate the C data tables of Hero's Journal from tools/data/dataset.py and tools/data/mmr_reqs.json.
 
 Usage (from the repository root):   python3 -I tools/data/generate.py
 Writes src/data/locations_gen.c, src/data/quests_gen.c and src/data/tables_gen.c.

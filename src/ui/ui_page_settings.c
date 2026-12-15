@@ -1,4 +1,4 @@
-// Termina Guide UI: Settings tab. Toggles act on gGuideSettings (read by the world team's markers) and on the
+// Hero's Journal UI: Settings tab. Toggles act on gGuideSettings (read by the world team's markers) and on the
 // UI's own options. Defaults come from the mod config; see ui_main.c for how they are synced.
 #include "ui_internal.h"
 
@@ -102,7 +102,7 @@ void ui_settings_build(RecompuiContext ctx, RecompuiResource page) {
     ui_label(ctx, card, "About these settings", LABELSTYLE_ANNOTATION, NULL);
     ui_label(ctx, card,
              "Changes here last until you close the game. To keep a setting, change it in the Mods menu "
-             "(Termina Guide options), which is also where the open combo is chosen.",
+             "(Hero's Journal options), which is also where the open combo is chosen.",
              LABELSTYLE_SMALL, &kUiDim);
 }
 

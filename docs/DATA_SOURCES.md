@@ -1,4 +1,4 @@
-# Termina Guide data sources
+# Hero's Journal data sources
 
 Everything the guide says about the game comes from one of these places. Nothing is filled in from memory.
 

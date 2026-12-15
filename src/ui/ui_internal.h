@@ -1,4 +1,4 @@
-// Termina Guide UI: private interface shared by the files in src/ui.
+// Hero's Journal UI: private interface shared by the files in src/ui.
 //
 // recompui rules this code follows (from Zelda64Recomp src/ui/core/ui_context.cpp and ui_api_events.cpp):
 //  - Every element call needs its context opened on this thread; only one context may be open at a time.

@@ -1,4 +1,4 @@
-// Termina Guide UI: Progress tab. Everything is read from the live save (gSaveContext), field meanings from
+// Hero's Journal UI: Progress tab. Everything is read from the live save (gSaveContext), field meanings from
 // mm-decomp/include/z64save.h and z64item.h.
 #include "ui_internal.h"
 

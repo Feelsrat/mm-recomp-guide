@@ -1,4 +1,4 @@
-// Termina Guide, world team: internal interface shared by src/world/*.c only.
+// Hero's Journal, world team: internal interface shared by src/world/*.c only.
 #ifndef WORLD_INTERNAL_H
 #define WORLD_INTERNAL_H
 

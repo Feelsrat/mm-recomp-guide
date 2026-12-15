@@ -1,4 +1,4 @@
-// Termina Guide, world team: icons on the minimap and on the pause-screen dungeon map.
+// Hero's Journal, world team: icons on the minimap and on the pause-screen dungeon map.
 //
 // Minimap: MapDisp_DrawMinimap (z_map_disp.c) draws the current room's minimap and calls
 // MapDisp_Minimap_DrawDoorActors only when the minimap room is actually visible. An entry hook

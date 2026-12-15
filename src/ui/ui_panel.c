@@ -1,4 +1,4 @@
-// Termina Guide UI: the guide panel frame (tabs, tracking bar, close button).
+// Hero's Journal UI: the guide panel frame (tabs, tracking bar, close button).
 // Everything is built once at init; opening only refreshes texts and visibility.
 #include "ui_internal.h"
 
@@ -153,7 +153,7 @@ void ui_panel_init(void) {
     }
     spacer = recompui_create_element(gUiPanelCtx, topRow);
     ui_grow(spacer);
-    title = ui_label(gUiPanelCtx, topRow, "TERMINA GUIDE", LABELSTYLE_ANNOTATION, NULL);
+    title = ui_label(gUiPanelCtx, topRow, "HERO'S JOURNAL", LABELSTYLE_ANNOTATION, NULL);
     recompui_set_flex_shrink(title, 0.0f);
     ui_button(gUiPanelCtx, topRow, "Close", BUTTONSTYLE_PRIMARY, on_close, NULL);
 
