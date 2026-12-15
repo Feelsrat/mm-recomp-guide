@@ -175,4 +175,10 @@ void guide_ui_init(void);
 void guide_ui_update(PlayState* play);             // per frame: input combos, pause-menu integration
 void guide_ui_toggle(PlayState* play);
 
+// ---- world team additions ----
+// Short status of the current target for the UI: "<name> - 35m", "<name> - go to <scene>",
+// "<name> - in this area", "<name>: done", "<quest>: complete", or "" when there is no target.
+// Returns a static buffer updated by guide_world_update; never NULL.
+const char* guide_world_target_status(PlayState* play);
+
 #endif
