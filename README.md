@@ -10,7 +10,8 @@ a "only show what I can reach right now" filter, and in-world markers.
 
 **Version 0.2 (untested on a device).** Everything below builds cleanly, but has not been run in the game yet.
 
-- **Guide panel** with Progress, Quests, Locations (filter: all / missing / reachable now) and Settings tabs.
+- **Guide panel** with Progress, Quests, This area, Locations (filter: all / missing / reachable now) and Settings tabs.
+- **This area:** every stray fairy, Gold Skulltula, chest and freestanding heart piece in the place you are now, read from the game's room data, with GOT / MISSING, distance, height and a Track button.
 - **Quest tracker:** main quest through all four temples and the Moon, plus Anju & Kafei, Romani Ranch, Kamaro,
   Gorman Troupe, Postman and Bomb Shop side quests. Pick one with **Track** and it shows on screen.
 - **136 tracked locations:** all 24 masks, 52 Pieces of Heart, 4 Heart Containers, songs, major items, upgrades,

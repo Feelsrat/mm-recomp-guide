@@ -261,6 +261,10 @@ void world_scan_reset(PlayState* play) {
 
     gWorldStaticCount = 0;
     gWorldSceneLocCount = 0;
+    if (gGuideTarget.type == TARGET_WORLD_OBJ) {
+        gGuideTarget.type = TARGET_NONE; // indices refer to the previous scan
+        gGuideTarget.index = -1;
+    }
     sScanRoom = 0;
     sScanRoomCount = 0;
     gWorldScanRoomsRead = 0;
@@ -456,6 +460,10 @@ static bool world_find_live(PlayState* play, s16 actorId, u16 mask, u16 value, c
         }
     }
     return false;
+}
+
+bool world_find_live_at(PlayState* play, s16 actorId, const Vec3f* home, Actor** out) {
+    return world_find_live(play, actorId, 0, 0, home, out);
 }
 
 // Marker anchor (a point above the object) plus its world position. Used by markers and find_actor_pos.

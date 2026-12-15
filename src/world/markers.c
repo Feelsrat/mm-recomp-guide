@@ -293,6 +293,36 @@ static void world_resolve_target(PlayState* play) {
         actorId = quest->steps[step].actorId;
         mask = quest->steps[step].actorParamsMask;
         value = quest->steps[step].actorParamsValue;
+    } else if (gGuideTarget.type == TARGET_WORLD_OBJ) {
+        WorldObj* obj;
+        Actor* live = NULL;
+
+        if ((gGuideTarget.index < 0) || (gGuideTarget.index >= gWorldStaticCount) || (player == NULL)) {
+            return;
+        }
+        obj = &gWorldStatic[gGuideTarget.index];
+        str_cat(sTargetName, sizeof(sTargetName), guide_world_obj_name(gGuideTarget.index));
+        if (world_flag_collected(play, obj)) {
+            str_cat(sStatus, sizeof(sStatus), sTargetName);
+            str_cat(sStatus, sizeof(sStatus), ": done");
+            return;
+        }
+        sTargetActive = true;
+        sTargetHere = true;
+        sTargetAnchor = obj->pos;
+        sTargetAnchor.y += 40.0f;
+        if (world_room_loaded(play, obj->room) && world_find_live_at(play, obj->actorId, &obj->pos, &live)) {
+            sTargetAnchor = live->focus.pos;
+            sTargetAnchor.y += 25.0f;
+        }
+        {
+            s32 meters = (s32)(Math_Vec3f_DistXYZ(&player->actor.world.pos, &sTargetAnchor) * 0.03f);
+            str_cat(sStatus, sizeof(sStatus), sTargetName);
+            str_cat(sStatus, sizeof(sStatus), " - ");
+            str_cat_int(sStatus, sizeof(sStatus), meters);
+            str_cat(sStatus, sizeof(sStatus), "m");
+        }
+        return;
     } else {
         return;
     }
@@ -530,6 +560,149 @@ void guide_world_update(PlayState* play) {
     }
     world_sort_markers(play);
 
+}
+
+// ---------------------------------------------------------------------------------------------
+// "This area" list
+// ---------------------------------------------------------------------------------------------
+static const char* world_obj_where(const WorldObj* obj) {
+    u16 p = (u16)obj->params;
+
+    switch (obj->actorId) {
+        case ACTOR_EN_ELFORG:
+            switch (p & 0xF) { // STRAY_FAIRY_TYPE
+                case 2:
+                    return "in a bubble";
+                case 4:
+                    return "inside an enemy";
+                case 5:
+                    return "hidden, hit the spot";
+                default:
+                    return "floating in the open";
+            }
+        case ACTOR_EN_ELFBUB:
+            return "in a bubble";
+        case ACTOR_EN_BOX:
+            return "in a chest";
+        case ACTOR_OBJ_TSUBO:
+        case ACTOR_EN_TUBO_TRAP:
+            return "in a pot";
+        case ACTOR_OBJ_FLOWERPOT:
+            return "in a flower pot";
+        case ACTOR_OBJ_KIBAKO:
+        case ACTOR_OBJ_KIBAKO2:
+            return "in a crate";
+        case ACTOR_OBJ_TARU:
+            return "in a barrel";
+        case ACTOR_OBJ_COMB:
+            return "in a beehive";
+        case ACTOR_EN_KUSA:
+            return "under grass";
+        case ACTOR_EN_SW:
+            return "on a wall or ceiling";
+        case ACTOR_EN_SI:
+            return "token on the ground";
+        case ACTOR_EN_ITEM00:
+            return "lying in the open";
+        default:
+            return "";
+    }
+}
+
+static char sObjName[64];
+
+const char* guide_world_obj_name(s16 index) {
+    sObjName[0] = '\0';
+    if ((index < 0) || (index >= gWorldStaticCount)) {
+        return "Object in this area";
+    }
+    switch (gWorldStatic[index].kind) {
+        case LOC_STRAY_FAIRY:
+            str_cat(sObjName, sizeof(sObjName), "Stray fairy");
+            break;
+        case LOC_GOLD_SKULLTULA:
+            str_cat(sObjName, sizeof(sObjName), "Gold Skulltula");
+            break;
+        case LOC_HEART_PIECE:
+            str_cat(sObjName, sizeof(sObjName), "Piece of Heart");
+            break;
+        case LOC_HEART_CONTAINER:
+            str_cat(sObjName, sizeof(sObjName), "Heart Container");
+            break;
+        case LOC_MASK:
+            str_cat(sObjName, sizeof(sObjName), "Mask");
+            break;
+        default:
+            str_cat(sObjName, sizeof(sObjName), "Chest");
+            break;
+    }
+    if (gWorldStatic[index].actorId != ACTOR_EN_BOX || gWorldStatic[index].kind != LOC_CHEST) {
+        str_cat(sObjName, sizeof(sObjName), ", ");
+        str_cat(sObjName, sizeof(sObjName), world_obj_where(&gWorldStatic[index]));
+    }
+    return sObjName;
+}
+
+bool guide_world_scan_done(void) {
+    return gWorldScanDone;
+}
+
+void guide_world_count(PlayState* play, u8 kind, s32* total, s32* collected) {
+    s32 i;
+
+    *total = 0;
+    *collected = 0;
+    if (play == NULL) {
+        return;
+    }
+    for (i = 0; i < gWorldStaticCount; i++) {
+        if (gWorldStatic[i].kind == kind) {
+            (*total)++;
+            if (world_flag_collected(play, &gWorldStatic[i])) {
+                (*collected)++;
+            }
+        }
+    }
+}
+
+s32 guide_world_list(PlayState* play, GuideWorldItem* out, s32 max) {
+    Player* player;
+    s32 n = 0;
+    s32 i, j;
+
+    if ((play == NULL) || ((player = GET_PLAYER(play)) == NULL)) {
+        return 0;
+    }
+    for (i = 0; (i < gWorldStaticCount) && (n < max); i++) {
+        WorldObj* obj = &gWorldStatic[i];
+        GuideWorldItem* it;
+        f32 d;
+
+        if (obj->flagType == WFLAG_NONE) {
+            continue; // data-table NPCs are listed in the Locations tab
+        }
+        it = &out[n++];
+        d = Math_Vec3f_DistXYZ(&player->actor.world.pos, &obj->pos);
+        it->kind = obj->kind;
+        it->collected = world_flag_collected(play, obj);
+        it->room = obj->room;
+        it->index = (s16)i;
+        it->meters = (s16)(d * 0.03f);
+        it->dyMeters = (s16)((obj->pos.y - player->actor.world.pos.y) * 0.03f);
+        it->where = world_obj_where(obj);
+    }
+    // insertion sort: missing first, then nearest
+    for (i = 1; i < n; i++) {
+        GuideWorldItem t = out[i];
+        j = i - 1;
+        while ((j >= 0) && ((out[j].collected > t.collected) ||
+                            ((out[j].collected == t.collected) && (out[j].meters > t.meters)))) {
+            out[j + 1] = out[j];
+            j--;
+        }
+        out[j + 1] = t;
+    }
+    return n;
 }
 
 const char* guide_world_debug_text(PlayState* play) {

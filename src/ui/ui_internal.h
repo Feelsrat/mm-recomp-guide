@@ -94,6 +94,9 @@ void ui_quests_refresh(PlayState* play);
 void ui_locations_build(RecompuiContext ctx, RecompuiResource page);
 void ui_locations_refresh(PlayState* play);
 void ui_locations_refresh_track_buttons(void);
+void ui_here_build(RecompuiContext ctx, RecompuiResource page);
+void ui_here_refresh(PlayState* play);
+void ui_here_refresh_track_buttons(void);
 void ui_settings_build(RecompuiContext ctx, RecompuiResource page);
 void ui_settings_refresh(void);
 

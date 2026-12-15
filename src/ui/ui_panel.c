@@ -2,9 +2,9 @@
 // Everything is built once at init; opening only refreshes texts and visibility.
 #include "ui_internal.h"
 
-enum { TAB_PROGRESS, TAB_QUESTS, TAB_LOCATIONS, TAB_SETTINGS, TAB_COUNT };
+enum { TAB_PROGRESS, TAB_QUESTS, TAB_HERE, TAB_LOCATIONS, TAB_SETTINGS, TAB_COUNT };
 
-static const char* sTabNames[TAB_COUNT] = { "Progress", "Quests", "Locations", "Settings" };
+static const char* sTabNames[TAB_COUNT] = { "Progress", "Quests", "This area", "Locations", "Settings" };
 
 RecompuiContext gUiPanelCtx;
 static RecompuiResource sTabButtons[TAB_COUNT];
@@ -28,6 +28,9 @@ static void refresh_tab(s32 tab) {
             break;
         case TAB_QUESTS:
             ui_quests_refresh(play);
+            break;
+        case TAB_HERE:
+            ui_here_refresh(play);
             break;
         case TAB_LOCATIONS:
             ui_locations_refresh(play);
@@ -71,6 +74,7 @@ static void on_stop_tracking(RecompuiResource resource, const RecompuiEventData*
         Audio_PlaySfx(NA_SE_SY_CANCEL);
         ui_panel_refresh_tracking();
         ui_locations_refresh_track_buttons();
+        ui_here_refresh_track_buttons();
         if (sCurTab == TAB_QUESTS && gUiPlay != NULL) {
             ui_quests_refresh(gUiPlay);
         }
@@ -141,7 +145,7 @@ void ui_panel_init(void) {
     for (i = 0; i < TAB_COUNT; i++) {
         RecompuiResource tabCol = ui_col(gUiPanelCtx, topRow, 4.0f);
         sTabButtons[i] = ui_button(gUiPanelCtx, tabCol, sTabNames[i], BUTTONSTYLE_SECONDARY, on_tab, UI_USERDATA(i));
-        recompui_set_min_width(sTabButtons[i], 170.0f, UNIT_DP);
+        recompui_set_min_width(sTabButtons[i], 150.0f, UNIT_DP);
         sTabBars[i] = recompui_create_element(gUiPanelCtx, tabCol);
         recompui_set_height(sTabBars[i], 5.0f, UNIT_DP);
         recompui_set_border_radius(sTabBars[i], 3.0f, UNIT_DP);
@@ -183,6 +187,7 @@ void ui_panel_init(void) {
     }
     ui_progress_build(gUiPanelCtx, sPages[TAB_PROGRESS]);
     ui_quests_build(gUiPanelCtx, sPages[TAB_QUESTS]);
+    ui_here_build(gUiPanelCtx, sPages[TAB_HERE]);
     ui_locations_build(gUiPanelCtx, sPages[TAB_LOCATIONS]);
     ui_settings_build(gUiPanelCtx, sPages[TAB_SETTINGS]);
 

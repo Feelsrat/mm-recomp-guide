@@ -97,6 +97,13 @@ bool ui_target_text(PlayState* play, char* buf, s32 size, bool withArea) {
         }
         return true;
     }
+    if (gGuideTarget.type == TARGET_WORLD_OBJ) {
+        p = ui_str(p, end, guide_world_obj_name(gGuideTarget.index));
+        if (withArea) {
+            p = ui_str(p, end, "  -  this area");
+        }
+        return true;
+    }
     return false;
 }
 

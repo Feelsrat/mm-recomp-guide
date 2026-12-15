@@ -146,7 +146,8 @@ bool guide_custom_collected(PlayState* play, u16 id);
 // ---------------------------------------------------------------------------------------------
 // Tracking target: what the player chose to work on now. Set by the UI, used by markers.
 // ---------------------------------------------------------------------------------------------
-typedef enum GuideTargetType { TARGET_NONE, TARGET_LOCATION, TARGET_QUEST } GuideTargetType;
+typedef enum GuideTargetType { TARGET_NONE, TARGET_LOCATION, TARGET_QUEST, TARGET_WORLD_OBJ } GuideTargetType;
+// TARGET_WORLD_OBJ: index is an object found by the room scan in the current scene (see guide_world_list).
 typedef struct GuideTarget {
     u8 type;    // GuideTargetType
     s16 index;  // location index, or quest index (current step is used)
@@ -181,6 +182,23 @@ void guide_ui_toggle(PlayState* play);
 // Returns a static buffer updated by guide_world_update; never NULL.
 const char* guide_world_target_status(PlayState* play);
 
+
+// ---- objects found in the current scene by the room scan ("This area" tab) ----
+typedef struct GuideWorldItem {
+    u8 kind;        // GuideLocKind
+    u8 collected;
+    s8 room;
+    s16 index;      // pass to ui_set_target(TARGET_WORLD_OBJ, index)
+    s16 meters;     // distance from Link
+    s16 dyMeters;   // height difference (positive = above Link)
+    const char* where; // "in a pot", "in a bubble", "inside an enemy", ...
+} GuideWorldItem;
+// Fills up to max items: missing ones first, nearest first. Returns how many were written.
+s32 guide_world_list(PlayState* play, GuideWorldItem* out, s32 max);
+// Counts every object of a kind found in this scene, and how many are collected.
+void guide_world_count(PlayState* play, u8 kind, s32* total, s32* collected);
+bool guide_world_scan_done(void);
+const char* guide_world_obj_name(s16 index); // "Stray fairy, in a pot"
 
 // ---- diagnostics (test builds) ----
 extern u8 gGuideDebug;                                   // show the diagnostics line and a test marker

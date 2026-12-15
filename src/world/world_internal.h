@@ -69,6 +69,7 @@ void world_scan_step(PlayState* play); // incremental, at most one room file per
 bool world_classify(s16 actorId, s16 params, WorldObj* out); // fills kind/flagType/flag; false if untracked
 bool world_flag_collected(PlayState* play, const WorldObj* obj);
 bool world_is_fairy_container(s16 id);
+bool world_find_live_at(PlayState* play, s16 actorId, const Vec3f* home, Actor** out);
 s16 world_live_params(Actor* actor); // spawn params reconstructed for a live actor
 bool world_room_loaded(PlayState* play, s32 room);
 s32 world_match_location(s16 actorId, s16 params); // index into gGuideLocations or -1
