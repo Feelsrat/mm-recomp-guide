@@ -25,9 +25,9 @@ All of it is read from your live save and from the game's own scene data while y
 
 ## Installing on Android
 
-1. Download `mm_guide.nrm` from the [latest release](../../releases) (or from the newest "Build mod" run under the **Actions** tab, in the `mm_guide` artifact zip).
+1. Download `heros_journal.nrm` from the [latest release](../../releases) (or from the newest "Build mod" run under the **Actions** tab, in the `heros_journal` artifact zip).
 2. Open Zelda 64: Recompiled on your phone and go to the **Mods** menu.
-3. Choose the install option and pick `mm_guide.nrm` with the Android file picker. (The port keeps mods in its `Zelda64/mods/` folder, so copying the file there also works.)
+3. Choose the install option and pick `heros_journal.nrm` with the Android file picker. (The port keeps mods in its `Zelda64/mods/` folder, so copying the file there also works.)
 4. Make sure **Hero's Journal** is switched on in the mod list, then start or continue your game.
 5. Optional: in the mod's options you can change the open combo to **L + R** or **D-Pad Down**, which can be easier with touch controls.
 
@@ -43,7 +43,7 @@ Requirements: `clang` (18.x, LLVM 19.1.0 is known broken for MIPS), `ld.lld`, `m
 ```sh
 git clone --recursive <this repo>
 make
-RecompModTool mod.toml build    # produces build/mm_guide.nrm
+RecompModTool mod.toml build    # produces build/heros_journal.nrm
 ```
 
 ## Where the game data comes from

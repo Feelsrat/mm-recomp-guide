@@ -1,8 +1,8 @@
 # Mod config for the Majora's Mask: Recompiled guide mod.
 
 [manifest]
-id = "feelsrat_mm_guide"
-version = "0.4.1"
+id = "heros_journal_mm"
+version = "0.5.0"
 display_name = "Hero's Journal"
 description = """
 An in-game guide and progress tracker for Majora's Mask: Recompiled.
@@ -21,7 +21,7 @@ native_libraries = [ ]
 
 [inputs]
 elf_path = "build/mod.elf"
-mod_filename = "mm_guide"
+mod_filename = "heros_journal"
 func_reference_syms_file = "Zelda64RecompSyms/mm.us.rev1.syms.toml"
 data_reference_syms_files = [ "Zelda64RecompSyms/mm.us.rev1.datasyms.toml", "Zelda64RecompSyms/mm.us.rev1.datasyms_static.toml" ]
 additional_files = [ ]
