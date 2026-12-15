@@ -59,6 +59,11 @@ extern s32 gWorldStaticCount;
 extern s16 gWorldSceneLocs[WORLD_SCENE_LOC_MAX]; // gGuideLocations indices for the current scene
 extern s32 gWorldSceneLocCount;
 extern u8 gWorldScanDone;
+extern s32 gWorldScanRoomsRead;
+extern s32 gWorldScanRoomsNoList;
+extern s32 gWorldScanSkipped;
+s32 world_scan_room_index(void);
+s32 world_scan_room_count(void);
 void world_scan_reset(PlayState* play);
 void world_scan_step(PlayState* play); // incremental, at most one room file per call
 bool world_classify(s16 actorId, s16 params, WorldObj* out); // fills kind/flagType/flag; false if untracked

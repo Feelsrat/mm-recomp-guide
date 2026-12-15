@@ -181,4 +181,9 @@ void guide_ui_toggle(PlayState* play);
 // Returns a static buffer updated by guide_world_update; never NULL.
 const char* guide_world_target_status(PlayState* play);
 
+
+// ---- diagnostics (test builds) ----
+extern u8 gGuideDebug;                                   // show the diagnostics line and a test marker
+const char* guide_world_debug_text(PlayState* play);     // one-line world status, never NULL
+
 #endif

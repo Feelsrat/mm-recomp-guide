@@ -19,6 +19,11 @@ u8 gWorldScanDone = true;
 
 static s32 sScanRoom = 0;
 static s32 sScanRoomCount = 0;
+s32 gWorldScanRoomsRead = 0;   // diagnostics: rooms whose file was read
+s32 gWorldScanRoomsNoList = 0; // diagnostics: rooms read but no actor list found (bad data or none)
+s32 gWorldScanSkipped = 0;     // diagnostics: rooms skipped (size or buffer)
+s32 world_scan_room_index(void) { return sScanRoom; }
+s32 world_scan_room_count(void) { return sScanRoomCount; }
 static u8* sRoomBuf = NULL;      // recomp_alloc'd, 16-byte aligned view in sRoomBufAligned
 static u8* sRoomBufAligned = NULL;
 static u32 sRoomBufCap = 0;
@@ -193,6 +198,9 @@ void world_scan_reset(PlayState* play) {
     gWorldSceneLocCount = 0;
     sScanRoom = 0;
     sScanRoomCount = 0;
+    gWorldScanRoomsRead = 0;
+    gWorldScanRoomsNoList = 0;
+    gWorldScanSkipped = 0;
     gWorldScanDone = true;
     world_free_buf();
 
@@ -281,14 +289,17 @@ static void world_scan_room(PlayState* play, s32 room) {
     }
     size = rf->vromEnd - rf->vromStart;
     if ((size < sizeof(SCmdBase)) || (size > ROOM_FILE_MAX_SIZE) || !world_ensure_buf(size)) {
+        gWorldScanSkipped++;
         return;
     }
 
     // Whole file: compressed files can only be read whole (DmaMgr_ProcessRequest, z_std_dma.c).
     DmaMgr_RequestSync(sRoomBufAligned, rf->vromStart, size);
 
+    gWorldScanRoomsRead++;
     cmd = world_find_actor_cmd(0, size, true);
     if (cmd == NULL) {
+        gWorldScanRoomsNoList++;
         return;
     }
     num = cmd->data1;

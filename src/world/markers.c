@@ -35,6 +35,13 @@ static s32 sCapsTimer = 0;
 
 static PlayState* sDrawPlay = NULL;
 
+// Diagnostics
+static u32 sDrawCalls = 0;      // Attention_Draw return hook calls
+static u32 sDrawnFrames = 0;    // frames where markers were actually drawn
+static s32 sLiveFound = 0;      // collectible actors seen live this frame
+static u8 sHiddenWhy = 0;       // 0 shown, 1 no player, 2 pause/cutscene, 3 textbox, 4 transition, 5 game over
+static char sDebug[128];
+
 #define NEARBY_3D_RADIUS 2000.0f
 #define NEARBY_3D_MAX 24
 
@@ -116,21 +123,27 @@ void world_kind_color(u8 kind, u8 isTarget, u8* r, u8* g, u8* b) {
 static bool world_is_hidden(PlayState* play) {
     Player* player = GET_PLAYER(play);
 
+    sHiddenWhy = 1;
     if (player == NULL) {
         return true;
     }
+    sHiddenWhy = 2;
     if (IS_PAUSED(&play->pauseCtx) || Play_InCsMode(play) || play->soaringCsOrSoTCsPlaying) {
         return true;
     }
+    sHiddenWhy = 3;
     if (Message_GetState(&play->msgCtx) != TEXT_STATE_NONE) {
         return true;
     }
+    sHiddenWhy = 4;
     if ((play->transitionTrigger != TRANS_TRIGGER_OFF) || (play->transitionMode != TRANS_MODE_OFF)) {
         return true;
     }
+    sHiddenWhy = 5;
     if (play->gameOverCtx.state != GAMEOVER_INACTIVE) {
         return true;
     }
+    sHiddenWhy = 0;
     return false;
 }
 
@@ -277,6 +290,7 @@ static void world_collect_nearby(PlayState* play) {
     s32 cat;
 
     // (a) live actors in loaded rooms
+    sLiveFound = 0;
     for (cat = 0; cat < ACTORCAT_MAX; cat++) {
         Actor* actor = play->actorCtx.actorLists[cat].first;
         s32 guard = 0;
@@ -291,6 +305,7 @@ static void world_collect_nearby(PlayState* play) {
                 continue;
             }
             params = world_live_params(actor);
+            sLiveFound++;
             if (world_classify(actor->id, params, &obj)) {
                 obj.locIndex = world_match_location(actor->id, params);
                 if ((obj.locIndex >= 0) && (obj.locIndex < gGuideLocationCount)) {
@@ -432,6 +447,50 @@ void guide_world_update(PlayState* play) {
         world_collect_nearby(play);
     }
     world_sort_markers(play);
+
+    // Test marker: a target-colored marker above Link, so drawing can be checked anywhere.
+    if (gGuideDebug && (GET_PLAYER(play) != NULL) && (gWorldMarkerCount < WORLD_FRAME_MAX)) {
+        Vec3f p = GET_PLAYER(play)->actor.world.pos;
+        p.y += 90.0f;
+        gWorldMarkers[gWorldMarkerCount].pos = p;
+        gWorldMarkers[gWorldMarkerCount].kind = LOC_OTHER;
+        gWorldMarkers[gWorldMarkerCount].isTarget = true;
+        gWorldMarkers[gWorldMarkerCount].room = -1;
+        gWorldMarkerCount++;
+    }
+}
+
+const char* guide_world_debug_text(PlayState* play) {
+    static const char* sWhy[] = { "no", "noplayer", "pause/cs", "text", "transition", "gameover" };
+    sDebug[0] = '\0';
+    str_cat(sDebug, sizeof(sDebug), "draw ");
+    str_cat_int(sDebug, sizeof(sDebug), (s32)sDrawCalls);
+    str_cat(sDebug, sizeof(sDebug), "/");
+    str_cat_int(sDebug, sizeof(sDebug), (s32)sDrawnFrames);
+    str_cat(sDebug, sizeof(sDebug), " scan ");
+    str_cat_int(sDebug, sizeof(sDebug), world_scan_room_index());
+    str_cat(sDebug, sizeof(sDebug), "/");
+    str_cat_int(sDebug, sizeof(sDebug), world_scan_room_count());
+    str_cat(sDebug, sizeof(sDebug), " rd");
+    str_cat_int(sDebug, sizeof(sDebug), gWorldScanRoomsRead);
+    str_cat(sDebug, sizeof(sDebug), " nl");
+    str_cat_int(sDebug, sizeof(sDebug), gWorldScanRoomsNoList);
+    str_cat(sDebug, sizeof(sDebug), " sk");
+    str_cat_int(sDebug, sizeof(sDebug), gWorldScanSkipped);
+    str_cat(sDebug, sizeof(sDebug), " obj ");
+    str_cat_int(sDebug, sizeof(sDebug), gWorldStaticCount);
+    str_cat(sDebug, sizeof(sDebug), " loc ");
+    str_cat_int(sDebug, sizeof(sDebug), gWorldSceneLocCount);
+    str_cat(sDebug, sizeof(sDebug), " live ");
+    str_cat_int(sDebug, sizeof(sDebug), sLiveFound);
+    str_cat(sDebug, sizeof(sDebug), " mk ");
+    str_cat_int(sDebug, sizeof(sDebug), gWorldMarkerCount);
+    str_cat(sDebug, sizeof(sDebug), " hide ");
+    str_cat(sDebug, sizeof(sDebug), sWhy[sHiddenWhy < 6 ? sHiddenWhy : 0]);
+    str_cat(sDebug, sizeof(sDebug), " scene ");
+    str_cat_int(sDebug, sizeof(sDebug), (play != NULL) ? play->sceneId : -1);
+    str_cat(sDebug, sizeof(sDebug), gGuideSettings.showMarkers ? " on" : " OFF");
+    return sDebug;
 }
 
 const char* guide_world_target_status(PlayState* play) {
@@ -616,11 +675,13 @@ RECOMP_HOOK_RETURN("Attention_Draw") void guide_world_after_attention_draw(void)
     PlayState* play = sDrawPlay;
 
     sDrawPlay = NULL;
+    sDrawCalls++;
     if ((play == NULL) || gWorldHidden || !gGuideSettings.showMarkers || (GET_PLAYER(play) == NULL)) {
         return;
     }
     if (gWorldMarkerCount > 0) {
         world_draw_3d(play);
+        sDrawnFrames++;
     }
     world_draw_hud(play);
 }

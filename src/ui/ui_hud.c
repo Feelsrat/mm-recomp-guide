@@ -17,6 +17,10 @@ static bool sPromptShown = false;
 static bool sDirty = true;
 static u32 sTimer = 0;
 static char sCache[160];
+static RecompuiResource sDebugPill;
+static RecompuiResource sDebugText;
+static bool sDebugShown = false;
+static u32 sDebugTimer = 0;
 
 void ui_hud_init(void) {
     const RecompuiColor pillBg = { 8, 7, 13, 190 };
@@ -80,6 +84,17 @@ void ui_hud_init(void) {
     }
     recompui_set_display(sPrompt, DISPLAY_NONE);
 
+    // Diagnostics line, bottom-left above the touch controls.
+    sDebugPill = ui_row(sCtx, root, 6.0f);
+    recompui_set_position(sDebugPill, POSITION_ABSOLUTE);
+    recompui_set_left(sDebugPill, 2.0f, UNIT_PERCENT);
+    recompui_set_bottom(sDebugPill, 2.0f, UNIT_PERCENT);
+    recompui_set_padding(sDebugPill, 6.0f, UNIT_DP);
+    recompui_set_border_radius(sDebugPill, 8.0f, UNIT_DP);
+    recompui_set_background_color(sDebugPill, &pillBg);
+    sDebugText = ui_label(sCtx, sDebugPill, " ", LABELSTYLE_ANNOTATION, &kUiText);
+    recompui_set_display(sDebugPill, DISPLAY_NONE);
+
     recompui_close_context(sCtx);
 }
 
@@ -117,6 +132,30 @@ void ui_hud_update(PlayState* play, bool panelOpen, bool pausePromptWanted) {
         return;
     }
 
+    // Diagnostics: refreshed four times a second, independent of the objective line.
+    {
+        bool wantDebug = gGuideDebug && (gSaveContext.gameMode == GAMEMODE_NORMAL);
+        if (wantDebug && (++sDebugTimer >= 15 || !sDebugShown)) {
+            sDebugTimer = 0;
+            recompui_open_context(sCtx);
+            recompui_set_text(sDebugText, guide_world_debug_text(play));
+            if (!sDebugShown) {
+                ui_set_shown(sDebugPill, true, DISPLAY_FLEX);
+                sDebugShown = true;
+            }
+            recompui_close_context(sCtx);
+            if (!sShown) {
+                recompui_show_context(sCtx);
+                sShown = true;
+            }
+        } else if (!wantDebug && sDebugShown) {
+            recompui_open_context(sCtx);
+            ui_set_shown(sDebugPill, false, DISPLAY_FLEX);
+            recompui_close_context(sCtx);
+            sDebugShown = false;
+        }
+    }
+
     wantLine = gUiExtra.hudLine && (gGuideTarget.type != TARGET_NONE) && gameplay_is_clear(play);
     wantPrompt = pausePromptWanted;
 
@@ -134,11 +173,12 @@ void ui_hud_update(PlayState* play, bool panelOpen, bool pausePromptWanted) {
         wantLine = false;
     }
 
-    if (!textChanged && wantLine == sLineShown && wantPrompt == sPromptShown && sShown == (wantLine || wantPrompt)) {
+    if (!textChanged && wantLine == sLineShown && wantPrompt == sPromptShown &&
+        sShown == (wantLine || wantPrompt || sDebugShown)) {
         return;
     }
 
-    if (sShown && !wantLine && !wantPrompt) {
+    if (sShown && !wantLine && !wantPrompt && !sDebugShown) {
         sLineShown = false;
         sPromptShown = false;
         recompui_open_context(sCtx);

@@ -2,7 +2,7 @@
 
 [manifest]
 id = "feelsrat_mm_guide"
-version = "0.2.0"
+version = "0.2.1"
 display_name = "Termina Guide"
 description = """
 An in-game guide and progress tracker for Majora's Mask: Recompiled.
@@ -78,6 +78,14 @@ default = "Off"
 id = "map_icons"
 name = "Map icons"
 description = "Shows guide icons on the minimap."
+type = "Enum"
+options = [ "On", "Off" ]
+default = "On"
+
+[[manifest.config_options]]
+id = "debug_info"
+name = "Diagnostics (test builds)"
+description = "Shows a small status line at the bottom of the screen and a green test marker above Link, to check that markers and the room scan work. Turn off once everything looks right."
 type = "Enum"
 options = [ "On", "Off" ]
 default = "On"

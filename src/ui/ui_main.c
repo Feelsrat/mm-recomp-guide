@@ -24,6 +24,7 @@ static bool sInitialized = false;
 static bool sFrozeGame = false;
 static u16 sSwallowButtons = 0;
 static u32 sFrame = 0;
+u8 gGuideDebug = 1;
 
 // ---------------------------------------------------------------------------------------------
 // Settings: defaults come from the mod config (read-only from code). Each option is re-read every
@@ -43,6 +44,7 @@ static ConfigBinding sConfig[] = {
     { "map_icons", &gGuideSettings.showMapIcons, 0xFFFFFFFF },
     { "hud_line", &gUiExtra.hudLine, 0xFFFFFFFF },
     { "pause_button", &gUiExtra.pausePrompt, 0xFFFFFFFF },
+    { "debug_info", &gGuideDebug, 0xFFFFFFFF },
 };
 
 // All these options are enums whose first choice means "on" (index 0) and second "off" (index 1).
