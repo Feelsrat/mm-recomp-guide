@@ -29,7 +29,55 @@ additional_files = [ ]
 [[manifest.config_options]]
 id = "open_combo"
 name = "Open guide with"
-description = "Button combo that opens and closes the guide panel."
+description = "Button combo that opens the guide panel during gameplay. The game is frozen while the guide is open; close it with its Close button."
 type = "Enum"
 options = [ "L + D-Pad Up", "L + R", "D-Pad Down" ]
 default = "L + D-Pad Up"
+
+[[manifest.config_options]]
+id = "pause_button"
+name = "Open from pause menu with L"
+description = "Shows an \"L  Guide\" prompt in the pause menu; press L there to open the guide (the game stays paused)."
+type = "Enum"
+options = [ "On", "Off" ]
+default = "On"
+
+[[manifest.config_options]]
+id = "hud_line"
+name = "On-screen objective"
+description = "Shows the objective you are tracking at the top of the screen during gameplay (hidden in cutscenes and textboxes)."
+type = "Enum"
+options = [ "On", "Off" ]
+default = "On"
+
+[[manifest.config_options]]
+id = "show_markers"
+name = "3D markers"
+description = "Marks the tracked objective in the world."
+type = "Enum"
+options = [ "On", "Off" ]
+default = "On"
+
+[[manifest.config_options]]
+id = "show_nearby"
+name = "Nearby markers"
+description = "Also marks other uncollected locations near you, not just the tracked one."
+type = "Enum"
+options = [ "On", "Off" ]
+default = "On"
+
+[[manifest.config_options]]
+id = "reachable_only"
+name = "Nearby markers: reachable only"
+description = "Nearby markers only for locations you can get with what you have now."
+type = "Enum"
+options = [ "On", "Off" ]
+default = "Off"
+
+[[manifest.config_options]]
+id = "map_icons"
+name = "Map icons"
+description = "Shows guide icons on the minimap."
+type = "Enum"
+options = [ "On", "Off" ]
+default = "On"

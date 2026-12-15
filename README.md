@@ -19,6 +19,43 @@ a "only show what I can reach right now" filter, and in-world markers.
 
 Everything is read straight from your live save, so it is always accurate for your file.
 
+## How to use
+
+**Open the guide**
+
+- **During gameplay:** press the open combo (default **hold L, press D-Pad Up**; change it in the mod's options).
+  On touch controls pick **L + R** in the options: the touch D-pad is not the N64 D-pad.
+  The game freezes while the guide is open (time stops too).
+- **From the pause menu:** pause with Start, then press **L** (an "L  Guide" prompt shows at the top left).
+  The game stays paused. This can be turned off in the options.
+- **Close** with the **Close** button (top right of the panel). You return exactly where you were.
+
+The panel works with touch (tap buttons, drag the scrollbar) and with a controller (D-pad or stick to move,
+A to press, the same as the game's own menus).
+
+**Tabs**
+
+- **Progress:** day and time (and how long until the moon falls), boss remains, masks, hearts and pieces,
+  songs, stray fairies per temple, Gold Skulltulas, and lists of what is still missing.
+- **Quests:** every quest with its current step highlighted: what to do, where, and what you still need.
+  **All steps** shows the full list with finished steps marked. **Track** makes it your current objective.
+- **Locations:** every collectible the guide knows, grouped by area (or by type). Filters:
+  **Show: All / Missing / Reachable now** ("reachable now" = not collected yet and you have everything it needs),
+  and **Type** (masks, heart pieces, fairies, ...). Each row shows GOT / GO (you can get it now) / LOCKED;
+  **Info** shows the hint and what is missing, **Track** makes it your current objective.
+  Long lists are split into pages (Previous / Next at the bottom).
+- **Settings:** on-screen objective, the pause-menu L button, 3D markers, nearby markers, reachable-only
+  markers, map icons, and which location types get markers.
+
+**Tracking.** Whatever you track appears in the bar at the top of the panel and, during gameplay, as a short
+line at the top centre of the screen (hidden in cutscenes, textboxes and menus). Markers in the world follow it.
+Press **Stop** in the panel to stop tracking.
+
+**Settings are saved through the Mods menu.** The game's mod config is read-only for mods, so the toggles in
+the guide's Settings tab last until you close the game. To keep a choice, set it in the Mods menu
+(Termina Guide options); the guide picks up changes there right away. Marker types can only be changed in
+the guide and reset to "all on" at start-up.
+
 ## Installing on Android
 
 1. Download `mm_guide.nrm` from the [latest release](../../releases) (or from the newest "Build mod" run under the **Actions** tab, in the `mm_guide` artifact zip).
