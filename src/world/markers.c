@@ -1,0 +1,626 @@
+// Termina Guide, world team: per-frame update, 3D markers and the off-screen target hint.
+//
+// Draw point: a return hook on Attention_Draw (z_actor.c). It is called from Interface_Draw
+// (z_parameter.c; also from the recomp's patched Interface_Draw) after the minimap, when the
+// pause background is not being pre-rendered. Attention_Draw itself appends the lock-on arrow
+// (gLockOnArrowDL) to POLY_XLU_DISP with world matrices, and the lock-on reticle to OVERLAY_DISP
+// in the interface's centered orthographic view, so both buffers are in a known state there.
+#include "modding.h"
+#include "world_internal.h"
+#include "recomputils.h"
+
+// gameplay_keep is always on segment 4 during gameplay. Address from mm.us.rev1.datasyms.toml
+// (gLockOnArrowDL, the arrow Attention_Draw draws over the actor Tatl hovers).
+#define WG_LOCK_ON_ARROW_DL ((Gfx*)0x0401F0F0)
+
+WorldMarker gWorldMarkers[WORLD_FRAME_MAX];
+s32 gWorldMarkerCount = 0;
+u8 gWorldHidden = true;
+
+// Current target, resolved in guide_world_update.
+static u8 sTargetActive = false;   // there is a target that is not finished
+static u8 sTargetHere = false;     // target is in this scene and has a position
+static Vec3f sTargetAnchor;
+static char sTargetName[40];
+static char sStatus[96];
+static char sHudLine[48];
+
+static s16 sScanSceneId = -1;
+static s32 sScanLayer = -1;
+static void* sScanRoomList = NULL;
+static s16 sScanHalfDay = -1;
+
+static GuideCaps sCaps;
+static s32 sCapsTimer = 0;
+
+static PlayState* sDrawPlay = NULL;
+
+#define NEARBY_3D_RADIUS 2000.0f
+#define NEARBY_3D_MAX 24
+
+// ---------------------------------------------------------------------------------------------
+// Small string helpers (no libc in mods)
+// ---------------------------------------------------------------------------------------------
+static void str_cat(char* dst, s32 cap, const char* src) {
+    s32 n = 0;
+
+    if (src == NULL) {
+        return;
+    }
+    while ((n < cap - 1) && (dst[n] != '\0')) {
+        n++;
+    }
+    while ((n < cap - 1) && (*src != '\0')) {
+        char c = *src++;
+        // the debug font only has printable ASCII
+        dst[n++] = ((c >= ' ') && (c < 0x7F)) ? c : '?';
+    }
+    dst[n] = '\0';
+}
+
+static void str_cat_int(char* dst, s32 cap, s32 v) {
+    char tmp[12];
+    s32 i = 0;
+    char out[13];
+    s32 o = 0;
+
+    if (v < 0) {
+        out[o++] = '-';
+        v = -v;
+    }
+    do {
+        tmp[i++] = '0' + (v % 10);
+        v /= 10;
+    } while ((v != 0) && (i < 11));
+    while (i > 0) {
+        out[o++] = tmp[--i];
+    }
+    out[o] = '\0';
+    str_cat(dst, cap, out);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Colors per kind
+// ---------------------------------------------------------------------------------------------
+void world_kind_color(u8 kind, u8 isTarget, u8* r, u8* g, u8* b) {
+    if (isTarget) {
+        *r = 60, *g = 255, *b = 90; // target: green
+        return;
+    }
+    switch (kind) {
+        case LOC_STRAY_FAIRY:
+            *r = 255, *g = 120, *b = 220; // pink
+            break;
+        case LOC_GOLD_SKULLTULA:
+            *r = 255, *g = 210, *b = 40; // gold
+            break;
+        case LOC_CHEST:
+            *r = 190, *g = 120, *b = 60; // brown
+            break;
+        case LOC_HEART_PIECE:
+        case LOC_HEART_CONTAINER:
+            *r = 255, *g = 50, *b = 50; // red
+            break;
+        case LOC_MASK:
+            *r = 170, *g = 110, *b = 255; // violet
+            break;
+        default:
+            *r = 120, *g = 200, *b = 255; // light blue: songs, items, NPC checks
+            break;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------------------------
+static bool world_is_hidden(PlayState* play) {
+    Player* player = GET_PLAYER(play);
+
+    if (player == NULL) {
+        return true;
+    }
+    if (IS_PAUSED(&play->pauseCtx) || Play_InCsMode(play) || play->soaringCsOrSoTCsPlaying) {
+        return true;
+    }
+    if (Message_GetState(&play->msgCtx) != TEXT_STATE_NONE) {
+        return true;
+    }
+    if ((play->transitionTrigger != TRANS_TRIGGER_OFF) || (play->transitionMode != TRANS_MODE_OFF)) {
+        return true;
+    }
+    if (play->gameOverCtx.state != GAMEOVER_INACTIVE) {
+        return true;
+    }
+    return false;
+}
+
+static bool world_kind_visible(u8 kind) {
+    return (kind < LOC_KIND_COUNT) && gGuideSettings.kindFilter[kind];
+}
+
+static bool world_reachable(s16 locIndex) {
+    if (!gGuideSettings.reachableOnly || (locIndex < 0) || (locIndex >= gGuideLocationCount)) {
+        return true;
+    }
+    return guide_req_met(&gGuideLocations[locIndex].req, &sCaps);
+}
+
+static void world_add_marker(const Vec3f* anchor, u8 kind, u8 isTarget, s8 room) {
+    WorldMarker* m;
+
+    if (gWorldMarkerCount >= WORLD_FRAME_MAX) {
+        return;
+    }
+    m = &gWorldMarkers[gWorldMarkerCount++];
+    m->pos = *anchor;
+    m->kind = kind;
+    m->isTarget = isTarget;
+    m->room = room;
+}
+
+static bool world_near_target(const Vec3f* anchor) {
+    f32 dx, dz;
+
+    if (!sTargetHere) {
+        return false;
+    }
+    dx = anchor->x - sTargetAnchor.x;
+    dz = anchor->z - sTargetAnchor.z;
+    return (dx * dx + dz * dz) < (20.0f * 20.0f);
+}
+
+// Is this actor id handled by the generic collectible pass (so the data-table pass must skip it)?
+static bool world_is_collectible_actor(s16 id) {
+    return (id == ACTOR_EN_ELFORG) || (id == ACTOR_EN_SW) || (id == ACTOR_EN_SI) || (id == ACTOR_EN_BOX) ||
+           (id == ACTOR_EN_ITEM00);
+}
+
+static void world_resolve_target(PlayState* play) {
+    const char* name = NULL;
+    s16 sceneId = -1;
+    s16 actorId = -1;
+    s16 mask = 0;
+    s16 value = 0;
+    bool done = false;
+    Player* player = GET_PLAYER(play);
+
+    sTargetActive = false;
+    sTargetHere = false;
+    sTargetName[0] = '\0';
+    sStatus[0] = '\0';
+    sHudLine[0] = '\0';
+
+    if (gGuideTarget.type == TARGET_LOCATION) {
+        const GuideLocation* loc;
+
+        if ((gGuideTarget.index < 0) || (gGuideTarget.index >= gGuideLocationCount)) {
+            return;
+        }
+        loc = &gGuideLocations[gGuideTarget.index];
+        name = loc->name;
+        sceneId = loc->sceneId;
+        actorId = loc->actorId;
+        mask = loc->actorParamsMask;
+        value = loc->actorParamsValue;
+        done = guide_location_collected(play, loc);
+    } else if (gGuideTarget.type == TARGET_QUEST) {
+        const GuideQuest* quest;
+        s32 step;
+
+        if ((gGuideTarget.index < 0) || (gGuideTarget.index >= gGuideQuestCount)) {
+            return;
+        }
+        quest = &gGuideQuests[gGuideTarget.index];
+        if ((quest->steps == NULL) || (quest->stepCount <= 0)) {
+            return;
+        }
+        step = guide_quest_current_step(play, quest);
+        if ((step < 0) || (step >= quest->stepCount)) {
+            str_cat(sStatus, sizeof(sStatus), quest->name);
+            str_cat(sStatus, sizeof(sStatus), ": complete");
+            return;
+        }
+        name = quest->steps[step].title;
+        sceneId = quest->steps[step].sceneId;
+        actorId = quest->steps[step].actorId;
+        mask = quest->steps[step].actorParamsMask;
+        value = quest->steps[step].actorParamsValue;
+    } else {
+        return;
+    }
+
+    str_cat(sTargetName, sizeof(sTargetName), (name != NULL) ? name : "Target");
+    if (done) {
+        str_cat(sStatus, sizeof(sStatus), sTargetName);
+        str_cat(sStatus, sizeof(sStatus), ": done");
+        return;
+    }
+    sTargetActive = true;
+
+    if ((sceneId >= 0) && (sceneId != play->sceneId)) {
+        str_cat(sStatus, sizeof(sStatus), sTargetName);
+        str_cat(sStatus, sizeof(sStatus), " - go to ");
+        str_cat(sStatus, sizeof(sStatus), guide_scene_name(sceneId));
+        str_cat(sHudLine, sizeof(sHudLine), "> ");
+        str_cat(sHudLine, sizeof(sHudLine), guide_scene_name(sceneId));
+        return;
+    }
+
+    if ((sceneId >= 0) && (actorId >= 0) && (player != NULL) &&
+        world_find_anchor(play, actorId, mask, value, NULL, &sTargetAnchor, NULL)) {
+        f32 dist = Math_Vec3f_DistXYZ(&player->actor.world.pos, &sTargetAnchor);
+        // Approximate meters: human Link is about 45 units (~1.4 m) tall, so ~3 cm per unit.
+        s32 meters = (s32)(dist * 0.03f);
+
+        sTargetHere = true;
+        str_cat(sStatus, sizeof(sStatus), sTargetName);
+        str_cat(sStatus, sizeof(sStatus), " - ");
+        str_cat_int(sStatus, sizeof(sStatus), meters);
+        str_cat(sStatus, sizeof(sStatus), "m");
+
+        str_cat(sHudLine, sizeof(sHudLine), sTargetName);
+        sHudLine[30] = '\0';
+        str_cat(sHudLine, sizeof(sHudLine), " ");
+        str_cat_int(sHudLine, sizeof(sHudLine), meters);
+        str_cat(sHudLine, sizeof(sHudLine), "m");
+        return;
+    }
+
+    str_cat(sStatus, sizeof(sStatus), sTargetName);
+    if (sceneId >= 0) {
+        str_cat(sStatus, sizeof(sStatus), " - in this area");
+    }
+}
+
+static void world_collect_nearby(PlayState* play) {
+    s32 i;
+    s32 cat;
+
+    // (a) live actors in loaded rooms
+    for (cat = 0; cat < ACTORCAT_MAX; cat++) {
+        Actor* actor = play->actorCtx.actorLists[cat].first;
+        s32 guard = 0;
+
+        while ((actor != NULL) && (guard++ < 512)) {
+            WorldObj obj;
+            s16 params;
+            Vec3f anchor;
+
+            if ((actor->update == NULL) || (actor->init != NULL) || !world_is_collectible_actor(actor->id)) {
+                actor = actor->next;
+                continue;
+            }
+            params = world_live_params(actor);
+            if (world_classify(actor->id, params, &obj)) {
+                obj.locIndex = world_match_location(actor->id, params);
+                if ((obj.locIndex >= 0) && (obj.locIndex < gGuideLocationCount)) {
+                    obj.kind = gGuideLocations[obj.locIndex].kind;
+                }
+                anchor = actor->focus.pos;
+                anchor.y += 25.0f;
+                if (!world_flag_collected(play, &obj) && world_kind_visible(obj.kind) &&
+                    world_reachable(obj.locIndex) && !world_near_target(&anchor)) {
+                    world_add_marker(&anchor, obj.kind, false, actor->room);
+                }
+            }
+            actor = actor->next;
+        }
+    }
+
+    // (b) room-file entries in rooms that are not loaded
+    for (i = 0; i < gWorldStaticCount; i++) {
+        WorldObj* obj = &gWorldStatic[i];
+        Vec3f anchor;
+
+        if (world_room_loaded(play, obj->room) || !world_is_collectible_actor(obj->actorId)) {
+            continue;
+        }
+        if (world_flag_collected(play, obj) || !world_kind_visible(obj->kind) || !world_reachable(obj->locIndex)) {
+            continue;
+        }
+        anchor = obj->pos;
+        anchor.y += 60.0f;
+        if (!world_near_target(&anchor)) {
+            world_add_marker(&anchor, obj->kind, false, obj->room);
+        }
+    }
+
+    // (c) data-table locations held by other actors (NPCs, ...)
+    for (i = 0; i < gWorldSceneLocCount; i++) {
+        s16 li = gWorldSceneLocs[i];
+        const GuideLocation* loc = &gGuideLocations[li];
+        Vec3f anchor;
+        s8 room = -1;
+
+        if (world_is_collectible_actor(loc->actorId) || !world_kind_visible(loc->kind) || !world_reachable(li)) {
+            continue;
+        }
+        if (guide_location_collected(play, loc)) {
+            continue;
+        }
+        if (world_find_anchor(play, loc->actorId, loc->actorParamsMask, loc->actorParamsValue, NULL, &anchor, &room) &&
+            !world_near_target(&anchor)) {
+            world_add_marker(&anchor, loc->kind, false, room);
+        }
+    }
+}
+
+// Sort markers by distance to the player (target stays first). n <= WORLD_FRAME_MAX.
+static void world_sort_markers(PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    f32 dist[WORLD_FRAME_MAX];
+    s32 i, j;
+    s32 start = (gWorldMarkerCount > 0 && gWorldMarkers[0].isTarget) ? 1 : 0;
+
+    if (player == NULL) {
+        return;
+    }
+    for (i = 0; i < gWorldMarkerCount; i++) {
+        f32 dx = gWorldMarkers[i].pos.x - player->actor.world.pos.x;
+        f32 dy = gWorldMarkers[i].pos.y - player->actor.world.pos.y;
+        f32 dz = gWorldMarkers[i].pos.z - player->actor.world.pos.z;
+
+        dist[i] = dx * dx + dy * dy + dz * dz;
+    }
+    for (i = start + 1; i < gWorldMarkerCount; i++) {
+        WorldMarker m = gWorldMarkers[i];
+        f32 d = dist[i];
+
+        for (j = i - 1; (j >= start) && (dist[j] > d); j--) {
+            gWorldMarkers[j + 1] = gWorldMarkers[j];
+            dist[j + 1] = dist[j];
+        }
+        gWorldMarkers[j + 1] = m;
+        dist[j + 1] = d;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// World team API
+// ---------------------------------------------------------------------------------------------
+void guide_world_init(void) {
+    gWorldMarkerCount = 0;
+    gWorldHidden = true;
+    sScanSceneId = -1;
+    sScanRoomList = NULL;
+    world_scan_reset(NULL);
+}
+
+void guide_world_on_scene_start(PlayState* play) {
+    // Called on scene and room changes. The room-file scan only depends on the scene, its layer and the
+    // time of day, so it is restarted only when one of those changes (see guide_world_update).
+    if (play == NULL) {
+        return;
+    }
+    if ((play->sceneId != sScanSceneId) || (gSaveContext.sceneLayer != sScanLayer) ||
+        ((void*)play->roomList.romFiles != sScanRoomList)) {
+        sScanSceneId = play->sceneId;
+        sScanLayer = gSaveContext.sceneLayer;
+        sScanRoomList = play->roomList.romFiles;
+        sScanHalfDay = play->actorCtx.halfDaysBit;
+        world_scan_reset(play);
+    }
+}
+
+void guide_world_update(PlayState* play) {
+    if (play == NULL) {
+        return;
+    }
+    if ((play->sceneId != sScanSceneId) || (gSaveContext.sceneLayer != sScanLayer) ||
+        ((void*)play->roomList.romFiles != sScanRoomList) || (play->actorCtx.halfDaysBit != sScanHalfDay)) {
+        sScanSceneId = play->sceneId;
+        sScanLayer = gSaveContext.sceneLayer;
+        sScanRoomList = play->roomList.romFiles;
+        sScanHalfDay = play->actorCtx.halfDaysBit;
+        world_scan_reset(play);
+    }
+    world_scan_step(play);
+
+    if (--sCapsTimer <= 0) {
+        guide_compute_caps(play, &sCaps);
+        sCapsTimer = 30;
+    }
+
+    gWorldHidden = world_is_hidden(play);
+    gWorldMarkerCount = 0;
+
+    world_resolve_target(play);
+    if (sTargetHere) {
+        world_add_marker(&sTargetAnchor, 0xFF, true, -1);
+    }
+    if (gGuideSettings.showNearby || gGuideSettings.showMapIcons) {
+        world_collect_nearby(play);
+    }
+    world_sort_markers(play);
+}
+
+const char* guide_world_target_status(PlayState* play) {
+    if (gGuideTarget.type == TARGET_NONE) {
+        return "";
+    }
+    return sStatus;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Drawing
+// ---------------------------------------------------------------------------------------------
+static void world_draw_3d(PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    s32 i;
+    s32 drawn = 0;
+    f32 bob = Math_SinS(play->gameplayFrames * 0x800) * 6.0f;
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    POLY_XLU_DISP = Gfx_SetupDL(POLY_XLU_DISP, SETUPDL_7);
+
+    for (i = 0; i < gWorldMarkerCount; i++) {
+        WorldMarker* m = &gWorldMarkers[i];
+        f32 dist;
+        f32 scale;
+        u8 r, g, b;
+
+        if (!m->isTarget && (!gGuideSettings.showNearby || (drawn >= NEARBY_3D_MAX))) {
+            continue;
+        }
+        dist = Math_Vec3f_DistXYZ(&player->actor.world.pos, &m->pos);
+        if (!m->isTarget && (dist > NEARBY_3D_RADIUS)) {
+            continue;
+        }
+        if (!m->isTarget) {
+            drawn++;
+        }
+        // Grow with distance so far markers stay readable (same base scale as Attention_Draw's arrow).
+        scale = 1.0f + dist / 600.0f;
+        if (scale > 4.0f) {
+            scale = 4.0f;
+        }
+        if (m->isTarget) {
+            scale *= 1.3f;
+        }
+        world_kind_color(m->kind, m->isTarget, &r, &g, &b);
+
+        Matrix_Translate(m->pos.x, m->pos.y + bob * scale, m->pos.z, MTXMODE_NEW);
+        Matrix_RotateYS(play->gameplayFrames * 0xBB8, MTXMODE_APPLY);
+        Matrix_Scale(0.035f * scale, 0.06f * scale, 0.05f * scale, MTXMODE_APPLY);
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, r, g, b, 255);
+        MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gSPDisplayList(POLY_XLU_DISP++, WG_LOCK_ON_ARROW_DL);
+    }
+
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
+static void world_draw_text(PlayState* play, const char* text, s32 y) {
+    GfxPrint printer;
+    s32 len = 0;
+    s32 x;
+
+    while ((text[len] != '\0') && (len < 40)) {
+        len++;
+    }
+    if (len == 0) {
+        return;
+    }
+    x = (SCREEN_WIDTH - len * 8) / 2;
+    if (x < 8) {
+        x = 8;
+    }
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    bzero(&printer, sizeof(printer));
+    GfxPrint_Init(&printer);
+    GfxPrint_Open(&printer, OVERLAY_DISP);
+    GfxPrint_SetColor(&printer, 140, 255, 160, 255);
+    GfxPrint_SetPosPx(&printer, x, y);
+    GfxPrint_PrintString(&printer, text);
+    OVERLAY_DISP = GfxPrint_Close(&printer);
+
+    CLOSE_DISPS(play->state.gfxCtx);
+
+    // GfxPrint leaves a CI texture LUT mode set; restore the interface's usual state.
+    Gfx_SetupDL39_Overlay(play->state.gfxCtx);
+}
+
+// Arrow at the screen edge pointing at the target. Coordinates are the centered orthographic view
+// Interface_Draw sets up for the lock-on reticle (x right, y up, origin at screen center).
+static void world_draw_edge_arrow(PlayState* play, f32 nx, f32 ny) {
+    Vtx* vtx;
+    f32 len = sqrtf(nx * nx + ny * ny);
+    f32 ex, ey;
+    f32 angle;
+
+    if (len < 0.0001f) {
+        nx = 0.0f;
+        ny = -1.0f;
+        len = 1.0f;
+    }
+    nx /= len;
+    ny /= len;
+    ex = nx * 140.0f;
+    ey = ny * 95.0f;
+    angle = Math_FAtan2F(ny, nx);
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    vtx = GRAPH_ALLOC(play->state.gfxCtx, 3 * sizeof(Vtx));
+    bzero(vtx, 3 * sizeof(Vtx));
+    vtx[0].v.ob[0] = 9;
+    vtx[0].v.ob[1] = 0;
+    vtx[1].v.ob[0] = -6;
+    vtx[1].v.ob[1] = 7;
+    vtx[2].v.ob[0] = -6;
+    vtx[2].v.ob[1] = -7;
+    vtx[0].v.cn[3] = vtx[1].v.cn[3] = vtx[2].v.cn[3] = 255;
+
+    gDPPipeSync(OVERLAY_DISP++);
+    gSPTexture(OVERLAY_DISP++, 0, 0, 0, G_TX_RENDERTILE, G_OFF);
+    gSPClearGeometryMode(OVERLAY_DISP++, G_ZBUFFER | G_LIGHTING | G_CULL_BOTH | G_FOG | G_TEXTURE_GEN |
+                                             G_TEXTURE_GEN_LINEAR);
+    gSPSetGeometryMode(OVERLAY_DISP++, G_SHADE | G_SHADING_SMOOTH);
+    gDPSetCycleType(OVERLAY_DISP++, G_CYC_1CYCLE);
+    gDPSetRenderMode(OVERLAY_DISP++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPSetCombineMode(OVERLAY_DISP++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
+    gDPSetPrimColor(OVERLAY_DISP++, 0, 0, 60, 255, 90, 230);
+
+    Matrix_Translate(ex, ey, 0.0f, MTXMODE_NEW);
+    Matrix_RotateZF(angle, MTXMODE_APPLY);
+    MATRIX_FINALIZE_AND_LOAD(OVERLAY_DISP++, play->state.gfxCtx);
+    gSPVertex(OVERLAY_DISP++, vtx, 3, 0);
+    gSP1Triangle(OVERLAY_DISP++, 0, 1, 2, 0);
+    gDPPipeSync(OVERLAY_DISP++);
+
+    CLOSE_DISPS(play->state.gfxCtx);
+
+    // Restore the interface's usual state for whatever Interface_Draw draws next.
+    Gfx_SetupDL39_Overlay(play->state.gfxCtx);
+}
+
+static void world_draw_hud(PlayState* play) {
+    if (!sTargetActive) {
+        return;
+    }
+    if (sTargetHere) {
+        Vec3f clip;
+        f32 w;
+        f32 nx, ny;
+
+        SkinMatrix_Vec3fMtxFMultXYZW(&play->viewProjectionMtxF, &sTargetAnchor, &clip, &w);
+        if (w > 1.0f) {
+            nx = clip.x / w;
+            ny = clip.y / w;
+            if ((nx > -0.9f) && (nx < 0.9f) && (ny > -0.9f) && (ny < 0.9f)) {
+                return; // on screen: the 3D marker is enough
+            }
+        } else {
+            // Behind the camera: point the opposite way.
+            nx = -clip.x;
+            ny = -clip.y;
+            if ((nx * nx + ny * ny) < 0.0001f) {
+                ny = -1.0f;
+            }
+        }
+        world_draw_edge_arrow(play, nx, ny);
+        world_draw_text(play, sHudLine, 30);
+    } else if (sHudLine[0] != '\0') {
+        world_draw_text(play, sHudLine, 30);
+    }
+}
+
+RECOMP_HOOK("Attention_Draw") void guide_world_on_attention_draw(Attention* attention, PlayState* play) {
+    sDrawPlay = play;
+}
+
+RECOMP_HOOK_RETURN("Attention_Draw") void guide_world_after_attention_draw(void) {
+    PlayState* play = sDrawPlay;
+
+    sDrawPlay = NULL;
+    if ((play == NULL) || gWorldHidden || !gGuideSettings.showMarkers || (GET_PLAYER(play) == NULL)) {
+        return;
+    }
+    if (gWorldMarkerCount > 0) {
+        world_draw_3d(play);
+    }
+    world_draw_hud(play);
+}
