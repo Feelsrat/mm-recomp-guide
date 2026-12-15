@@ -200,6 +200,9 @@ void guide_world_count(PlayState* play, u8 kind, s32* total, s32* collected);
 bool guide_world_scan_done(void);
 const char* guide_world_obj_name(s16 index); // "Stray fairy, in a pot"
 
+// Capability that collecting this location gives (GuideCap), or -1 if none maps cleanly.
+s32 guide_location_grants_cap(const GuideLocation* loc);
+
 // ---- diagnostics (test builds) ----
 extern u8 gGuideDebug;                                   // show the diagnostics line and a test marker
 const char* guide_world_debug_text(PlayState* play);     // one-line world status, never NULL

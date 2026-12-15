@@ -10,7 +10,8 @@ a "only show what I can reach right now" filter, and in-world markers.
 
 **Version 0.2 (untested on a device).** Everything below builds cleanly, but has not been run in the game yet.
 
-- **Guide panel** with Progress, Quests, This area, Locations (filter: all / missing / reachable now) and Settings tabs.
+- **What next:** live suggestions for the best next step from your save (story first, then what unlocks the most, then what is left nearby). Nothing you already have is suggested, and temples are only suggested again when re-clearing opens something new. Auto-follow tracks the top suggestion for you.
+- **Guide panel** with What next, Progress, Quests, This area, Locations (filter: all / missing / reachable now) and Settings tabs.
 - **This area:** every stray fairy, Gold Skulltula, chest and freestanding heart piece in the place you are now, read from the game's room data, with GOT / MISSING, distance, height and a Track button.
 - **Quest tracker:** main quest through all four temples and the Moon, plus Anju & Kafei, Romani Ranch, Kamaro,
   Gorman Troupe, Postman and Bomb Shop side quests. Pick one with **Track** and it shows on screen.

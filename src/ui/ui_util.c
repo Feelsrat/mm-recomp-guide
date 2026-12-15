@@ -368,3 +368,29 @@ void ui_set_text_if_changed(RecompuiResource r, char* cache, s32 cacheSize, cons
         recompui_set_text(r, (text[0] != '\0') ? text : " ");
     }
 }
+
+// Controller navigation: RmlUi's automatic spatial navigation gets lost in scrolled lists with hidden
+// rows, so lists wire their visible buttons explicitly: first <-> buttons[0] <-> ... <-> buttons[n-1] <-> after.
+void ui_nav_chain(RecompuiResource first, RecompuiResource* buttons, s32 count, RecompuiResource after) {
+    s32 k;
+
+    if (count <= 0) {
+        if (first != 0 && after != 0) {
+            recompui_set_nav(first, NAVDIRECTION_DOWN, after);
+            recompui_set_nav(after, NAVDIRECTION_UP, first);
+        }
+        return;
+    }
+    if (first != 0) {
+        recompui_set_nav(first, NAVDIRECTION_DOWN, buttons[0]);
+        recompui_set_nav(buttons[0], NAVDIRECTION_UP, first);
+    }
+    for (k = 0; k + 1 < count; k++) {
+        recompui_set_nav(buttons[k], NAVDIRECTION_DOWN, buttons[k + 1]);
+        recompui_set_nav(buttons[k + 1], NAVDIRECTION_UP, buttons[k]);
+    }
+    if (after != 0) {
+        recompui_set_nav(buttons[count - 1], NAVDIRECTION_DOWN, after);
+        recompui_set_nav(after, NAVDIRECTION_UP, buttons[count - 1]);
+    }
+}

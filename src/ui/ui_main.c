@@ -14,7 +14,7 @@
 #include "ui_internal.h"
 
 GuideSettings gGuideSettings = { 1, 1, 0, 1, { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 } };
-UiExtraSettings gUiExtra = { 1, 1 };
+UiExtraSettings gUiExtra = { 1, 1, 1 };
 
 PlayState* gUiPlay = NULL;
 GuideCaps gUiCaps;
@@ -45,6 +45,7 @@ static ConfigBinding sConfig[] = {
     { "hud_line", &gUiExtra.hudLine, 0xFFFFFFFF },
     { "pause_button", &gUiExtra.pausePrompt, 0xFFFFFFFF },
     { "debug_info", &gGuideDebug, 0xFFFFFFFF },
+    { "auto_next", &gUiExtra.autoNext, 0xFFFFFFFF },
 };
 
 // All these options are enums whose first choice means "on" (index 0) and second "off" (index 1).
@@ -69,6 +70,10 @@ bool ui_target_text(PlayState* play, char* buf, s32 size, bool withArea) {
     char* p = buf;
     char* end = buf + size;
     buf[0] = '\0';
+
+    if (ui_next_auto_active()) {
+        p = ui_str(p, end, "Next: ");
+    }
 
     if (gGuideTarget.type == TARGET_LOCATION && gGuideTarget.index >= 0 && gGuideTarget.index < gGuideLocationCount) {
         const GuideLocation* loc = &gGuideLocations[gGuideTarget.index];
@@ -108,6 +113,11 @@ bool ui_target_text(PlayState* play, char* buf, s32 size, bool withArea) {
 }
 
 void ui_set_target(u8 type, s16 index) {
+    if (type == TARGET_NONE) {
+        ui_next_on_stop();
+    } else {
+        ui_next_on_manual_target();
+    }
     gGuideTarget.type = type;
     gGuideTarget.index = (type == TARGET_NONE) ? -1 : index;
     ui_hud_mark_dirty();
@@ -248,6 +258,10 @@ void guide_ui_update(PlayState* play) {
     if (sSwallowButtons != 0) {
         sSwallowButtons &= input->cur.button;
         hide_buttons_from_game(input, sSwallowButtons);
+    }
+
+    if (!IS_PAUSED(&play->pauseCtx)) {
+        ui_next_update(play);
     }
 
     paused = IS_PAUSED(&play->pauseCtx);

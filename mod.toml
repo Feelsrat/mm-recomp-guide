@@ -2,7 +2,7 @@
 
 [manifest]
 id = "heros_journal_mm"
-version = "0.5.0"
+version = "0.6.0"
 display_name = "Hero's Journal"
 description = """
 An in-game guide and progress tracker for Majora's Mask: Recompiled.
@@ -89,3 +89,11 @@ description = "Shows a small status line at the bottom of the screen with marker
 type = "Enum"
 options = [ "On", "Off" ]
 default = "Off"
+
+[[manifest.config_options]]
+id = "auto_next"
+name = "Auto-follow suggestions"
+description = "When you are not tracking anything, the guide tracks the top What next suggestion for you and keeps it up to date as you play."
+type = "Enum"
+options = [ "On", "Off" ]
+default = "On"

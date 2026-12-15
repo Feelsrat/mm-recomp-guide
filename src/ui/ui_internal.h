@@ -69,6 +69,7 @@ extern bool gUiCapsValid;
 typedef struct UiExtraSettings {
     u8 hudLine;      // show the tracked objective line on screen
     u8 pausePrompt;  // show "L  Guide" in the pause menu and open on L
+    u8 autoNext;     // follow the What next suggestions automatically when nothing is tracked
 } UiExtraSettings;
 extern UiExtraSettings gUiExtra;
 
@@ -94,6 +95,17 @@ void ui_quests_refresh(PlayState* play);
 void ui_locations_build(RecompuiContext ctx, RecompuiResource page);
 void ui_locations_refresh(PlayState* play);
 void ui_locations_refresh_track_buttons(void);
+void ui_next_build(RecompuiContext ctx, RecompuiResource page);
+void ui_next_refresh(PlayState* play);
+void ui_next_update(PlayState* play);
+bool ui_next_auto_active(void);
+void ui_next_on_manual_target(void);
+void ui_next_on_stop(void);
+RecompuiResource ui_next_first_control(void);
+RecompuiResource ui_here_first_control(void);
+RecompuiResource ui_locations_first_control(void);
+// Chains Up/Down controller navigation through the visible buttons, starting below `first`.
+void ui_nav_chain(RecompuiResource first, RecompuiResource* buttons, s32 count, RecompuiResource after);
 void ui_here_build(RecompuiContext ctx, RecompuiResource page);
 void ui_here_refresh(PlayState* play);
 void ui_here_refresh_track_buttons(void);

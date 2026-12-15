@@ -175,6 +175,29 @@ static void fill_page(void) {
     }
 
     ui_set_shown(sEmpty, sFilteredCount == 0, DISPLAY_BLOCK);
+    {
+        RecompuiResource btns[LOC_PAGE_SIZE];
+        s32 nb = 0;
+        for (i = 0; i < LOC_PAGE_SIZE; i++) {
+            if (sSlots[i].loc >= 0) {
+                btns[nb++] = sSlots[i].trackBtn;
+                recompui_set_nav(sSlots[i].infoBtn, NAVDIRECTION_RIGHT, sSlots[i].trackBtn);
+                recompui_set_nav(sSlots[i].trackBtn, NAVDIRECTION_LEFT, sSlots[i].infoBtn);
+            }
+        }
+        recompui_set_nav(sShowBtn, NAVDIRECTION_RIGHT, sKindBtn);
+        recompui_set_nav(sKindBtn, NAVDIRECTION_LEFT, sShowBtn);
+        recompui_set_nav(sKindBtn, NAVDIRECTION_RIGHT, sGroupBtn);
+        recompui_set_nav(sGroupBtn, NAVDIRECTION_LEFT, sKindBtn);
+        ui_nav_chain(sShowBtn, btns, nb, sNextBtn);
+        if (nb > 0) {
+            recompui_set_nav(sKindBtn, NAVDIRECTION_DOWN, btns[0]);
+            recompui_set_nav(sGroupBtn, NAVDIRECTION_DOWN, btns[0]);
+        }
+        recompui_set_nav(sPrevBtn, NAVDIRECTION_RIGHT, sNextBtn);
+        recompui_set_nav(sNextBtn, NAVDIRECTION_LEFT, sPrevBtn);
+        recompui_set_nav(sPrevBtn, NAVDIRECTION_UP, (nb > 0) ? btns[nb - 1] : sShowBtn);
+    }
 
     p = ui_str(buf, end, "Page ");
     p = ui_int(p, end, sPage + 1);
@@ -484,4 +507,8 @@ void ui_locations_refresh(PlayState* play) {
     }
     fill_page();
     update_summary();
+}
+
+RecompuiResource ui_locations_first_control(void) {
+    return sShowBtn;
 }

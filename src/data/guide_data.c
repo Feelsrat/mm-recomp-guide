@@ -570,3 +570,30 @@ const char* guide_scene_name(s16 sceneId) {
     }
     return gGuideSceneNames[sceneId];
 }
+
+// Which capability collecting this location gives, or -1. Only inventory-slot items (not trade slots, which
+// hold several items over time) and quest items (songs, remains, notebook) map cleanly to one cap.
+s32 guide_location_grants_cap(const GuideLocation* loc) {
+    u32 i;
+
+    if (loc == NULL) {
+        return -1;
+    }
+    if (loc->checkType == CHECK_INV_SLOT) {
+        for (i = 0; i < ARRAY_COUNT(sSlotCaps); i++) {
+            if (sSlotCaps[i].slot == loc->flag) {
+                if ((loc->flag == SLOT_TRADE_DEED) || (loc->flag == SLOT_TRADE_KEY_MAMA) || (loc->flag == SLOT_TRADE_COUPLE)) {
+                    return -1;
+                }
+                return sSlotCaps[i].cap;
+            }
+        }
+    } else if (loc->checkType == CHECK_QUEST_ITEM) {
+        for (i = 0; i < ARRAY_COUNT(sQuestCaps); i++) {
+            if (sQuestCaps[i].quest == loc->flag) {
+                return sQuestCaps[i].cap;
+            }
+        }
+    }
+    return -1;
+}
