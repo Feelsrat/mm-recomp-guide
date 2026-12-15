@@ -2,7 +2,7 @@
 
 [manifest]
 id = "feelsrat_mm_guide"
-version = "0.2.1"
+version = "0.3.0"
 display_name = "Termina Guide"
 description = """
 An in-game guide and progress tracker for Majora's Mask: Recompiled.

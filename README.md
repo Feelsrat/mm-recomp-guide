@@ -15,7 +15,7 @@ a "only show what I can reach right now" filter, and in-world markers.
   Gorman Troupe, Postman and Bomb Shop side quests. Pick one with **Track** and it shows on screen.
 - **136 tracked locations:** all 24 masks, 52 Pieces of Heart, 4 Heart Containers, songs, major items, upgrades,
   bottles, stray fairies and both Spider Houses, each with a hint on how to get it.
-- **In-world markers** above your tracked objective and nearby uncollected fairies, skulltulas, chests and heart pieces,
+- **On-screen markers (WoW style)** for your tracked objective (with distance) and nearby uncollected fairies (including ones hidden in pots, crates, barrels, beehives, grass and bubbles), skulltulas, chests and heart pieces. They show through walls,
   plus an arrow at the screen edge when the target is off screen.
 - **Map icons** on the minimap and the pause dungeon map.
 

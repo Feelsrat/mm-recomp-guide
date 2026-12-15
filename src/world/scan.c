@@ -71,13 +71,78 @@ s32 world_match_location(s16 actorId, s16 params) {
     return -1;
 }
 
+// Containers that can hold a stray fairy: the game turns a drop index into an ITEM00 type with
+// func_800A8150 (z_en_item00.c); ITEM00_BIG_FAIRY spawns a stray fairy whose collected state is the
+// container's collectible flag (Item_DropCollectible, Item_CanDropBigFairy). Param layouts from each
+// actor's header / drop function in the decomp.
+static bool world_container_fairy(s16 actorId, u16 p, s32* outFlag) {
+    s32 index;
+    s32 flag;
+
+    switch (actorId) {
+        case ACTOR_OBJ_TSUBO: // OBJ_TSUBO_P003F, OBJ_TSUBO_PFE00 (z_obj_tsubo.c func_80927690)
+            index = p & 0x3F;
+            flag = (p >> 9) & 0x7F;
+            break;
+        case ACTOR_OBJ_KIBAKO:    // KIBAKO_COLLECTIBLE_ID / _FLAG
+        case ACTOR_OBJ_KIBAKO2:   // KIBAKO2_COLLECTIBLE_ID / _FLAG
+        case ACTOR_OBJ_COMB:      // OBJCOMB_GET_3F / OBJCOMB_GET_7F00
+        case ACTOR_OBJ_TARU:      // OBJ_TARU_GET_3F / OBJ_TARU_GET_7F00
+        case ACTOR_OBJ_FLOWERPOT: // ENOBJFLOWERPOT_GET_3F / _GET_7F00
+            index = p & 0x3F;
+            flag = (p >> 8) & 0x7F;
+            break;
+        case ACTOR_EN_KUSA: // only ENKUSA_TYPE_GRASS_2 uses a fixed drop: KUSA_GET_PARAM_FC / KUSA_GET_COLLECTIBLE_ID
+            if ((p & 0x3) != 3) {
+                return false;
+            }
+            index = (p >> 2) & 0x3F;
+            flag = (p >> 8) & 0x7F;
+            break;
+        case ACTOR_EN_TUBO_TRAP: // EnTuboTrap_DropCollectible
+            index = (p >> 8) & 0x3F;
+            flag = p & 0x7F;
+            break;
+        default:
+            return false;
+    }
+    if (func_800A8150(index) != ITEM00_BIG_FAIRY) {
+        return false;
+    }
+    *outFlag = flag;
+    return true;
+}
+
+bool world_is_fairy_container(s16 id) {
+    return (id == ACTOR_OBJ_TSUBO) || (id == ACTOR_OBJ_KIBAKO) || (id == ACTOR_OBJ_KIBAKO2) || (id == ACTOR_OBJ_COMB) ||
+           (id == ACTOR_OBJ_TARU) || (id == ACTOR_OBJ_FLOWERPOT) || (id == ACTOR_EN_KUSA) || (id == ACTOR_EN_TUBO_TRAP) ||
+           (id == ACTOR_EN_ELFBUB);
+}
+
 bool world_classify(s16 actorId, s16 params, WorldObj* out) {
     u16 p = (u16)params;
 
     out->flagType = WFLAG_NONE;
     out->flag = 0;
 
+    {
+        s32 cflag;
+        if (world_container_fairy(actorId, (u16)params, &cflag)) {
+            out->kind = LOC_STRAY_FAIRY;
+            out->flagType = WFLAG_COLLECTIBLE;
+            out->flag = cflag;
+            return true;
+        }
+    }
+
     switch (actorId) {
+        case ACTOR_EN_ELFBUB:
+            // Bubble: spawns a STRAY_FAIRY_TYPE_BUBBLE fairy with ENELFBUB_GET_SWITCH_FLAG (z_en_elfbub.c)
+            out->kind = LOC_STRAY_FAIRY;
+            out->flagType = WFLAG_SWITCH;
+            out->flag = (p & 0xFE00) >> 9;
+            return true;
+
         case ACTOR_EN_ELFORG:
             // EnElforg_Init / EnElforg_FreeFloating (z_en_elforg.c)
             switch (WG_STRAY_FAIRY_TYPE(p)) {

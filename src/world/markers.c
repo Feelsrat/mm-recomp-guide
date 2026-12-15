@@ -185,7 +185,7 @@ static bool world_near_target(const Vec3f* anchor) {
 // Is this actor id handled by the generic collectible pass (so the data-table pass must skip it)?
 static bool world_is_collectible_actor(s16 id) {
     return (id == ACTOR_EN_ELFORG) || (id == ACTOR_EN_SW) || (id == ACTOR_EN_SI) || (id == ACTOR_EN_BOX) ||
-           (id == ACTOR_EN_ITEM00);
+           (id == ACTOR_EN_ITEM00) || world_is_fairy_container(id);
 }
 
 static void world_resolve_target(PlayState* play) {
@@ -300,7 +300,8 @@ static void world_collect_nearby(PlayState* play) {
             s16 params;
             Vec3f anchor;
 
-            if ((actor->update == NULL) || (actor->init != NULL) || !world_is_collectible_actor(actor->id)) {
+            if ((actor->update == NULL) || (actor->init != NULL) || !world_is_collectible_actor(actor->id) ||
+                (actor->id == ACTOR_EN_ELFBUB)) { // the bubble's live child fairy is tracked instead
                 actor = actor->next;
                 continue;
             }
@@ -503,7 +504,7 @@ const char* guide_world_target_status(PlayState* play) {
 // ---------------------------------------------------------------------------------------------
 // Drawing
 // ---------------------------------------------------------------------------------------------
-static void world_draw_3d(PlayState* play) {
+__attribute__((unused)) static void world_draw_3d(PlayState* play) {
     Player* player = GET_PLAYER(play);
     s32 i;
     s32 drawn = 0;
@@ -550,6 +551,43 @@ static void world_draw_3d(PlayState* play) {
     CLOSE_DISPS(play->state.gfxCtx);
 }
 
+static void world_draw_text_at(PlayState* play, const char* text, s32 cx, s32 y) {
+    GfxPrint printer;
+    s32 len = 0;
+    s32 x;
+
+    while ((text[len] != '\0') && (len < 40)) {
+        len++;
+    }
+    if (len == 0) {
+        return;
+    }
+    x = cx - len * 4;
+    if (x < 4) {
+        x = 4;
+    }
+    if (x > SCREEN_WIDTH - 4 - len * 8) {
+        x = SCREEN_WIDTH - 4 - len * 8;
+    }
+    if (y < 4) {
+        y = 4;
+    }
+    if (y > SCREEN_HEIGHT - 12) {
+        y = SCREEN_HEIGHT - 12;
+    }
+
+    OPEN_DISPS(play->state.gfxCtx);
+    bzero(&printer, sizeof(printer));
+    GfxPrint_Init(&printer);
+    GfxPrint_Open(&printer, OVERLAY_DISP);
+    GfxPrint_SetColor(&printer, 255, 255, 255, 255);
+    GfxPrint_SetPosPx(&printer, x, y);
+    GfxPrint_PrintString(&printer, text);
+    OVERLAY_DISP = GfxPrint_Close(&printer);
+    CLOSE_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL39_Overlay(play->state.gfxCtx);
+}
+
 static void world_draw_text(PlayState* play, const char* text, s32 y) {
     GfxPrint printer;
     s32 len = 0;
@@ -584,7 +622,7 @@ static void world_draw_text(PlayState* play, const char* text, s32 y) {
 
 // Arrow at the screen edge pointing at the target. Coordinates are the centered orthographic view
 // Interface_Draw sets up for the lock-on reticle (x right, y up, origin at screen center).
-static void world_draw_edge_arrow(PlayState* play, f32 nx, f32 ny) {
+__attribute__((unused)) static void world_draw_edge_arrow(PlayState* play, f32 nx, f32 ny) {
     Vtx* vtx;
     f32 len = sqrtf(nx * nx + ny * ny);
     f32 ex, ey;
@@ -636,33 +674,198 @@ static void world_draw_edge_arrow(PlayState* play, f32 nx, f32 ny) {
     Gfx_SetupDL39_Overlay(play->state.gfxCtx);
 }
 
+// ---------------------------------------------------------------------------------------------
+// Screen-space markers (WoW retail style): flat icons projected from the world position, drawn on the
+// interface layer so they show through walls. The tracked target gets a larger icon with its distance
+// underneath and sticks to the screen edge with an arrow when it is off screen or behind the camera.
+// Coordinates: the centered orthographic view Interface_Draw sets up (x right, y up, +-160 x +-120).
+// ---------------------------------------------------------------------------------------------
+#define SCR_HALF_W 160.0f
+#define SCR_HALF_H 120.0f
+#define SCR_EDGE_X 146.0f
+#define SCR_EDGE_Y 100.0f
+
+static void scr_setup(PlayState* play) {
+    OPEN_DISPS(play->state.gfxCtx);
+    gDPPipeSync(OVERLAY_DISP++);
+    gSPTexture(OVERLAY_DISP++, 0, 0, 0, G_TX_RENDERTILE, G_OFF);
+    gSPClearGeometryMode(OVERLAY_DISP++, G_ZBUFFER | G_LIGHTING | G_CULL_BOTH | G_FOG | G_TEXTURE_GEN |
+                                             G_TEXTURE_GEN_LINEAR);
+    gSPSetGeometryMode(OVERLAY_DISP++, G_SHADE | G_SHADING_SMOOTH);
+    gDPSetCycleType(OVERLAY_DISP++, G_CYC_1CYCLE);
+    gDPSetRenderMode(OVERLAY_DISP++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPSetCombineMode(OVERLAY_DISP++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
+// A diamond of half-size `size` at (x, y), drawn as a dark outline plus a colored fill.
+static void scr_diamond(PlayState* play, f32 x, f32 y, f32 size, u8 r, u8 g, u8 b, u8 a) {
+    Vtx* vtx;
+    s32 i;
+    s16 o = (s16)(size + 1.5f);
+    s16 n = (s16)size;
+    s16 c = (s16)(size * 0.35f);
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    vtx = GRAPH_ALLOC(play->state.gfxCtx, 12 * sizeof(Vtx));
+    bzero(vtx, 12 * sizeof(Vtx));
+    // outline
+    vtx[0].v.ob[1] = o;  vtx[1].v.ob[0] = o;  vtx[2].v.ob[1] = -o; vtx[3].v.ob[0] = -o;
+    // fill
+    vtx[4].v.ob[1] = n;  vtx[5].v.ob[0] = n;  vtx[6].v.ob[1] = -n; vtx[7].v.ob[0] = -n;
+    // white center pip
+    vtx[8].v.ob[1] = c;  vtx[9].v.ob[0] = c;  vtx[10].v.ob[1] = -c; vtx[11].v.ob[0] = -c;
+    for (i = 0; i < 12; i++) {
+        vtx[i].v.cn[3] = 255;
+    }
+
+    Matrix_Translate(x, y, 0.0f, MTXMODE_NEW);
+    MATRIX_FINALIZE_AND_LOAD(OVERLAY_DISP++, play->state.gfxCtx);
+    gSPVertex(OVERLAY_DISP++, vtx, 12, 0);
+    gDPSetPrimColor(OVERLAY_DISP++, 0, 0, 10, 10, 14, (a * 3) / 4);
+    gSP2Triangles(OVERLAY_DISP++, 0, 1, 2, 0, 0, 2, 3, 0);
+    gDPPipeSync(OVERLAY_DISP++);
+    gDPSetPrimColor(OVERLAY_DISP++, 0, 0, r, g, b, a);
+    gSP2Triangles(OVERLAY_DISP++, 4, 5, 6, 0, 4, 6, 7, 0);
+    if (size >= 6.0f) {
+        gDPPipeSync(OVERLAY_DISP++);
+        gDPSetPrimColor(OVERLAY_DISP++, 0, 0, 255, 255, 255, a);
+        gSP2Triangles(OVERLAY_DISP++, 8, 9, 10, 0, 8, 10, 11, 0);
+    }
+    gDPPipeSync(OVERLAY_DISP++);
+
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
+// Small arrow next to an edge-clamped icon, pointing outwards along (dx, dy).
+static void scr_edge_arrow(PlayState* play, f32 x, f32 y, f32 dx, f32 dy, u8 r, u8 g, u8 b) {
+    Vtx* vtx;
+    f32 angle = Math_FAtan2F(dy, dx);
+
+    OPEN_DISPS(play->state.gfxCtx);
+    vtx = GRAPH_ALLOC(play->state.gfxCtx, 3 * sizeof(Vtx));
+    bzero(vtx, 3 * sizeof(Vtx));
+    vtx[0].v.ob[0] = 22;
+    vtx[1].v.ob[0] = 14;
+    vtx[1].v.ob[1] = 6;
+    vtx[2].v.ob[0] = 14;
+    vtx[2].v.ob[1] = -6;
+    vtx[0].v.cn[3] = vtx[1].v.cn[3] = vtx[2].v.cn[3] = 255;
+    Matrix_Translate(x, y, 0.0f, MTXMODE_NEW);
+    Matrix_RotateZF(angle, MTXMODE_APPLY);
+    MATRIX_FINALIZE_AND_LOAD(OVERLAY_DISP++, play->state.gfxCtx);
+    gDPSetPrimColor(OVERLAY_DISP++, 0, 0, r, g, b, 235);
+    gSPVertex(OVERLAY_DISP++, vtx, 3, 0);
+    gSP1Triangle(OVERLAY_DISP++, 0, 1, 2, 0);
+    gDPPipeSync(OVERLAY_DISP++);
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
+// Project a world point. Returns true if it is in front of the camera and on screen; (sx, sy) are in
+// the centered ortho space. When behind the camera, (sx, sy) is the mirrored direction.
+static bool scr_project(PlayState* play, const Vec3f* pos, f32* sx, f32* sy) {
+    Vec3f clip;
+    f32 w;
+
+    SkinMatrix_Vec3fMtxFMultXYZW(&play->viewProjectionMtxF, (Vec3f*)pos, &clip, &w);
+    if (w > 1.0f) {
+        *sx = (clip.x / w) * SCR_HALF_W;
+        *sy = (clip.y / w) * SCR_HALF_H;
+        return (*sx > -SCR_EDGE_X) && (*sx < SCR_EDGE_X) && (*sy > -SCR_EDGE_Y) && (*sy < SCR_EDGE_Y);
+    }
+    *sx = -clip.x;
+    *sy = -clip.y;
+    if ((*sx * *sx + *sy * *sy) < 0.0001f) {
+        *sy = -1.0f;
+    }
+    // push far outside so the clamp below puts it on the edge
+    *sx *= 100000.0f;
+    *sy *= 100000.0f;
+    return false;
+}
+
+static void scr_clamp_to_edge(f32* x, f32* y) {
+    f32 ax = (*x < 0.0f) ? -*x : *x;
+    f32 ay = (*y < 0.0f) ? -*y : *y;
+    f32 k = 1.0f;
+
+    if (ax > SCR_EDGE_X) {
+        k = SCR_EDGE_X / ax;
+    }
+    if (ay * k > SCR_EDGE_Y) {
+        k = SCR_EDGE_Y / ay;
+    }
+    *x *= k;
+    *y *= k;
+}
+
+static void world_draw_screen(PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    s32 i;
+    s32 drawn = 0;
+    bool targetDrawn = false;
+    f32 targetX = 0.0f, targetY = 0.0f;
+    s32 targetMeters = 0;
+
+    scr_setup(play);
+
+    // Nearby collectibles first, target last so it is on top.
+    for (i = gWorldMarkerCount - 1; i >= 0; i--) {
+        WorldMarker* m = &gWorldMarkers[i];
+        f32 dist = Math_Vec3f_DistXYZ(&player->actor.world.pos, &m->pos);
+        f32 x, y, size;
+        u8 r, g, b, a;
+        bool onScreen = scr_project(play, &m->pos, &x, &y);
+
+        world_kind_color(m->kind, m->isTarget, &r, &g, &b);
+        if (m->isTarget) {
+            if (!onScreen) {
+                scr_clamp_to_edge(&x, &y);
+                scr_edge_arrow(play, x, y, x, y, r, g, b);
+            }
+            size = 8.0f;
+            scr_diamond(play, x, y, size, r, g, b, 255);
+            targetDrawn = true;
+            targetX = x;
+            targetY = y;
+            targetMeters = (s32)(dist / 33.0f);
+            continue;
+        }
+        if (!gGuideSettings.showNearby || !onScreen || (dist > NEARBY_3D_RADIUS) || (drawn >= NEARBY_3D_MAX)) {
+            continue;
+        }
+        drawn++;
+        // Closer = bigger and more solid.
+        size = 6.0f - dist / 500.0f;
+        if (size < 3.5f) {
+            size = 3.5f;
+        }
+        a = (dist < 1000.0f) ? 240 : (u8)(240 - (dist - 1000.0f) * 0.12f);
+        scr_diamond(play, x, y, size, r, g, b, a);
+    }
+
+    // Restore the interface's usual state for the text and whatever Interface_Draw draws next.
+    Gfx_SetupDL39_Overlay(play->state.gfxCtx);
+
+    if (targetDrawn) {
+        char buf[16];
+        s32 px = (s32)(SCR_HALF_W + targetX);
+        s32 py = (s32)(SCR_HALF_H - targetY) + 12;
+
+        buf[0] = '\0';
+        str_cat_int(buf, sizeof(buf), targetMeters);
+        str_cat(buf, sizeof(buf), "m");
+        world_draw_text_at(play, buf, px, py);
+    }
+}
+
 static void world_draw_hud(PlayState* play) {
     if (!sTargetActive) {
         return;
     }
-    if (sTargetHere) {
-        Vec3f clip;
-        f32 w;
-        f32 nx, ny;
-
-        SkinMatrix_Vec3fMtxFMultXYZW(&play->viewProjectionMtxF, &sTargetAnchor, &clip, &w);
-        if (w > 1.0f) {
-            nx = clip.x / w;
-            ny = clip.y / w;
-            if ((nx > -0.9f) && (nx < 0.9f) && (ny > -0.9f) && (ny < 0.9f)) {
-                return; // on screen: the 3D marker is enough
-            }
-        } else {
-            // Behind the camera: point the opposite way.
-            nx = -clip.x;
-            ny = -clip.y;
-            if ((nx * nx + ny * ny) < 0.0001f) {
-                ny = -1.0f;
-            }
-        }
-        world_draw_edge_arrow(play, nx, ny);
-        world_draw_text(play, sHudLine, 30);
-    } else if (sHudLine[0] != '\0') {
+    if (!sTargetHere && (sHudLine[0] != '\0')) {
+        // Target is in another area: say where to go.
         world_draw_text(play, sHudLine, 30);
     }
 }
@@ -680,7 +883,7 @@ RECOMP_HOOK_RETURN("Attention_Draw") void guide_world_after_attention_draw(void)
         return;
     }
     if (gWorldMarkerCount > 0) {
-        world_draw_3d(play);
+        world_draw_screen(play);
         sDrawnFrames++;
     }
     world_draw_hud(play);
