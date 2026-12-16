@@ -140,6 +140,13 @@ bool guide_req_met(const GuideReq* req, const GuideCaps* caps);
 bool guide_location_collected(PlayState* play, const GuideLocation* loc);
 bool guide_step_done(PlayState* play, const GuideQuestStep* step);
 s32 guide_quest_current_step(PlayState* play, const GuideQuest* quest); // first not-done step, stepCount if finished
+// Region gates on top of the per-location logic (icicles, fences, boulder, ...): src/data/guide_data.c.
+bool guide_scene_open(s16 sceneId, const GuideCaps* caps);
+s32 guide_scene_missing(s16 sceneId, const GuideCaps* caps, s16* out, s32 max);
+const char* guide_scene_access_tip(s16 sceneId, const GuideCaps* caps);
+const char* guide_scene_how_to_enter(s16 sceneId, const GuideCaps* caps); // tip until you have been there
+bool guide_location_reachable(const GuideLocation* loc, const GuideCaps* caps); // region gate + requirements
+bool guide_step_reachable(const GuideQuestStep* step, const GuideCaps* caps);
 const char* guide_scene_name(s16 sceneId);                              // human name for a scene
 // Time advice for a time-gated quest step title or location name (src/data/time_advice.c).
 // Returns 0 = not time-gated, 1 = right time now, 2 = wait / play Double Time / Inverted Time, 3 = too late.

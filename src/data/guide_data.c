@@ -597,3 +597,229 @@ s32 guide_location_grants_cap(const GuideLocation* loc) {
     }
     return -1;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Region gates. The reduced randomizer logic assumes things a first playthrough cannot rely on (for
+// example Song of Soaring to an owl statue you never activated), so getting INTO a region is checked here
+// on top of each location's own requirements, the vanilla way. An activated owl statue in the region
+// (owlActivationFlags, persists across cycles) also counts as access.
+// ---------------------------------------------------------------------------------------------
+typedef enum GuideRegion {
+    REG_NONE,
+    REG_MOUNTAIN,     // icicles on Termina Field's north path: Hero's Bow
+    REG_SNOWHEAD,     // the giant Goron on the Path to Snowhead: Goron Lullaby
+    REG_GREAT_BAY,    // fence at Termina Field's west exit: Epona
+    REG_IKANA_ROAD,   // fence at Termina Field's east exit: Epona
+    REG_IKANA_CANYON, // Hookshot + Garo's Mask to enter, Ice Arrows to climb the river
+    REG_RANCH,        // boulder on Milk Road: Powder Keg
+    REG_WOODFALL,     // poisoned swamp to Woodfall and the Deku Palace: Deku Mask
+    REG_COUNT
+} GuideRegion;
+
+typedef struct GuideRegionGate {
+    s8 parent;
+    s8 owl[2]; // OWL_WARP_* that also give access, -1 none
+    s16 caps[5]; // all needed, -1 = end
+    const char* tip;
+} GuideRegionGate;
+
+static const GuideRegionGate sRegionGates[REG_COUNT] = {
+    [REG_NONE] = { REG_NONE, { -1, -1 }, { -1 }, NULL },
+    [REG_MOUNTAIN] = { REG_NONE, { OWL_WARP_MOUNTAIN_VILLAGE, OWL_WARP_SNOWHEAD }, { CAP_BOW, -1 },
+                       "To reach the mountains, shoot down the icicles blocking Termina Field's north path with the "
+                       "Hero's Bow (Woodfall Temple)." },
+    [REG_SNOWHEAD] = { REG_MOUNTAIN, { OWL_WARP_SNOWHEAD, -1 }, { CAP_GORON, CAP_LULLABY, -1 },
+                       "A giant Goron blocks the Path to Snowhead: as Goron Link, play the Goron Lullaby to put him "
+                       "to sleep." },
+    [REG_GREAT_BAY] = { REG_NONE, { OWL_WARP_GREAT_BAY_COAST, OWL_WARP_ZORA_CAPE }, { CAP_SONG_EPONA, -1 },
+                        "A fence blocks Termina Field's west exit to Great Bay: jump it on Epona (Epona's Song, "
+                        "Romani Ranch)." },
+    [REG_IKANA_ROAD] = { REG_NONE, { OWL_WARP_IKANA_CANYON, OWL_WARP_STONE_TOWER }, { CAP_SONG_EPONA, -1 },
+                         "A fence blocks Termina Field's east exit to Ikana: jump it on Epona (Epona's Song, Romani "
+                         "Ranch)." },
+    [REG_IKANA_CANYON] = { REG_IKANA_ROAD, { OWL_WARP_IKANA_CANYON, OWL_WARP_STONE_TOWER },
+                           { CAP_HOOKSHOT, CAP_MASK_GARO, CAP_ICE_ARROW, CAP_BOW, CAP_MAGIC },
+                           "To enter Ikana Canyon, hookshot across on the Road to Ikana and wear Garo's Mask at the "
+                           "entrance; in the canyon, freeze the Octoroks with Ice Arrows to climb up." },
+    [REG_RANCH] = { REG_NONE, { -1, -1 }, { CAP_POWDER_KEG, -1 },
+                    "A boulder blocks Milk Road: blow it up with a Powder Keg (Goron Link, Goron Village)." },
+    [REG_WOODFALL] = { REG_NONE, { OWL_WARP_WOODFALL, -1 }, { CAP_DEKU, -1 },
+                       "The swamp water is poisoned: cross to Woodfall and the Deku Palace as Deku Link (lily pads "
+                       "and Deku flowers)." },
+};
+
+static s32 guide_scene_region(s16 sceneId) {
+    switch (sceneId) {
+        case SCENE_13HUBUKINOMITI:
+        case SCENE_10YUKIYAMANOMURA:
+        case SCENE_10YUKIYAMANOMURA2:
+        case SCENE_11GORONNOSATO:
+        case SCENE_11GORONNOSATO2:
+        case SCENE_17SETUGEN:
+        case SCENE_17SETUGEN2:
+        case SCENE_16GORON_HOUSE:
+        case SCENE_GORONSHOP:
+        case SCENE_KAJIYA:
+        case SCENE_GORON_HAKA:
+        case SCENE_GORONRACE:
+            return REG_MOUNTAIN;
+        case SCENE_14YUKIDAMANOMITI:
+        case SCENE_12HAKUGINMAE:
+        case SCENE_HAKUGIN:
+        case SCENE_HAKUGIN_BS:
+            return REG_SNOWHEAD;
+        case SCENE_30GYOSON:
+        case SCENE_31MISAKI:
+        case SCENE_33ZORACITY:
+        case SCENE_35TAKI:
+        case SCENE_BANDROOM:
+        case SCENE_FISHERMAN:
+        case SCENE_KAIZOKU:
+        case SCENE_PIRATE:
+        case SCENE_TORIDE:
+        case SCENE_LABO:
+        case SCENE_SEA:
+        case SCENE_SEA_BS:
+        case SCENE_SINKAI:
+        case SCENE_KINDAN2:
+            return REG_GREAT_BAY;
+        case SCENE_IKANAMAE:
+        case SCENE_BOTI:
+        case SCENE_HAKASHITA:
+        case SCENE_DANPEI2TEST:
+            return REG_IKANA_ROAD;
+        case SCENE_IKANA:
+        case SCENE_CASTLE:
+        case SCENE_IKNINSIDE:
+        case SCENE_SECOM:
+        case SCENE_REDEAD:
+        case SCENE_MUSICHOUSE:
+        case SCENE_TOUGITES:
+        case SCENE_F40:
+        case SCENE_F41:
+        case SCENE_INISIE_N:
+        case SCENE_INISIE_R:
+        case SCENE_INISIE_BS:
+            return REG_IKANA_CANYON;
+        case SCENE_F01:
+        case SCENE_OMOYA:
+        case SCENE_F01_B:
+        case SCENE_F01C:
+            return REG_RANCH;
+        case SCENE_21MITURINMAE:
+        case SCENE_MITURIN:
+        case SCENE_MITURIN_BS:
+        case SCENE_22DEKUCITY:
+        case SCENE_DEKU_KING:
+        case SCENE_DANPEI:
+        case SCENE_KINSTA1:
+            return REG_WOODFALL;
+        default:
+            return REG_NONE;
+    }
+}
+
+static bool guide_region_owl(s32 r) {
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        s8 owl = sRegionGates[r].owl[i];
+        if ((owl >= 0) && GET_OWL_STATUE_ACTIVATED(owl)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool guide_region_own_caps(s32 r, const GuideCaps* caps) {
+    s32 i;
+
+    for (i = 0; (i < 5) && (sRegionGates[r].caps[i] >= 0); i++) {
+        if (!GUIDE_CAP_HAS(caps, sRegionGates[r].caps[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool guide_region_open(s32 r, const GuideCaps* caps) {
+    if (r == REG_NONE) {
+        return true;
+    }
+    if (guide_region_owl(r)) {
+        return true;
+    }
+    return guide_region_own_caps(r, caps) && guide_region_open(sRegionGates[r].parent, caps);
+}
+
+bool guide_scene_open(s16 sceneId, const GuideCaps* caps) {
+    return guide_region_open(guide_scene_region(sceneId), caps);
+}
+
+// Caps still missing to get into the scene's region (outer gates first). Returns how many were written.
+s32 guide_scene_missing(s16 sceneId, const GuideCaps* caps, s16* out, s32 max) {
+    s32 chain[4];
+    s32 depth = 0;
+    s32 r = guide_scene_region(sceneId);
+    s32 n = 0;
+    s32 i;
+    s32 k;
+
+    while ((r != REG_NONE) && (depth < 4) && !guide_region_owl(r)) {
+        chain[depth++] = r;
+        r = sRegionGates[r].parent;
+    }
+    for (i = depth - 1; i >= 0; i--) {
+        for (k = 0; (k < 5) && (sRegionGates[chain[i]].caps[k] >= 0) && (n < max); k++) {
+            s16 c = sRegionGates[chain[i]].caps[k];
+            if (!GUIDE_CAP_HAS(caps, c)) {
+                out[n++] = c;
+            }
+        }
+    }
+    return n;
+}
+
+// How to get into the region of the scene, or NULL if it is open or ungated.
+const char* guide_scene_access_tip(s16 sceneId, const GuideCaps* caps) {
+    s32 r = guide_scene_region(sceneId);
+    s32 last = REG_NONE;
+
+    // Report the outermost gate that is still closed.
+    while (r != REG_NONE) {
+        if (guide_region_owl(r)) {
+            break;
+        }
+        if (!guide_region_own_caps(r, caps)) {
+            last = r;
+        }
+        r = sRegionGates[r].parent;
+    }
+    return (last != REG_NONE) ? sRegionGates[last].tip : NULL;
+}
+
+bool guide_location_reachable(const GuideLocation* loc, const GuideCaps* caps) {
+    return guide_scene_open(loc->sceneId, caps) && guide_req_met(&loc->req, caps);
+}
+
+bool guide_step_reachable(const GuideQuestStep* step, const GuideCaps* caps) {
+    return guide_scene_open(step->sceneId, caps) && guide_req_met(&step->req, caps);
+}
+
+// How to get into the scene's region for someone who has not been there yet (no owl statue activated in
+// it), or NULL. Regions without an owl statue (the ranch) only get a tip while their gate is closed.
+const char* guide_scene_how_to_enter(s16 sceneId, const GuideCaps* caps) {
+    s32 r = guide_scene_region(sceneId);
+    s32 last = REG_NONE;
+
+    while (r != REG_NONE) {
+        if (guide_region_owl(r)) {
+            break;
+        }
+        if ((sRegionGates[r].owl[0] >= 0) || !guide_region_own_caps(r, caps)) {
+            last = r;
+        }
+        r = sRegionGates[r].parent;
+    }
+    return (last != REG_NONE) ? sRegionGates[last].tip : NULL;
+}

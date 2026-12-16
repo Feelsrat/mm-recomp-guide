@@ -156,7 +156,7 @@ static bool world_reachable(s16 locIndex) {
     if (!gGuideSettings.reachableOnly || (locIndex < 0) || (locIndex >= gGuideLocationCount)) {
         return true;
     }
-    return guide_req_met(&gGuideLocations[locIndex].req, &sCaps);
+    return guide_location_reachable(&gGuideLocations[locIndex], &sCaps);
 }
 
 static void world_add_marker(const Vec3f* anchor, u8 kind, u8 isTarget, s8 room) {

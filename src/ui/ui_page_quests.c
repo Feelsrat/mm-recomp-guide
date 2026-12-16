@@ -161,7 +161,7 @@ void ui_quests_refresh(PlayState* play) {
             ui_str(p, end, ui_scene_or_anywhere(step->sceneId));
             recompui_set_text(c->stepWhere, buf);
             ui_set_shown(c->stepWhere, true, DISPLAY_BLOCK);
-            if (gUiCapsValid && !guide_req_met(&step->req, &gUiCaps)) {
+            if (gUiCapsValid && !guide_step_reachable(step, &gUiCaps)) {
                 ui_req_text(buf, end, &step->req, &gUiCaps);
                 recompui_set_text(c->stepNeeds, buf);
                 ui_set_shown(c->stepNeeds, true, DISPLAY_BLOCK);

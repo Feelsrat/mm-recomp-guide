@@ -2,7 +2,7 @@
 
 [manifest]
 id = "heros_journal_mm"
-version = "0.7.0"
+version = "0.7.1"
 display_name = "Hero's Journal"
 description = """
 An in-game guide and progress tracker for Majora's Mask: Recompiled.

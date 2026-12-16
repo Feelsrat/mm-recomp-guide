@@ -112,7 +112,7 @@ static s32 unlock_count(s32 cap, s16* firstOut) {
         if (sCollected[i] || sReachable[i]) {
             continue;
         }
-        if (guide_req_met(&gGuideLocations[i].req, &with)) {
+        if (guide_location_reachable(&gGuideLocations[i], &with)) {
             if (n == 0 && firstOut != NULL) {
                 *firstOut = (s16)i;
             }
@@ -194,6 +194,54 @@ static s32 missing_caps_for(const GuideReq* req, s16* out, s32 max) {
     return n;
 }
 
+static bool rec_has(u8 why, s16 index) {
+    s32 i;
+    for (i = 0; i < sRecCount; i++) {
+        if (sRecs[i].why == why && sRecs[i].index == index) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Suggest where to get `cap` for the main quest. If that place cannot be reached yet, suggest what opens it
+// instead (a few levels deep), so the list never points at somewhere you cannot get into.
+static void suggest_for_cap(s16 cap, s16 step, s32 depth) {
+    s32 i;
+
+    if (depth > 3 || GUIDE_CAP_HAS(&sCaps, cap)) {
+        return;
+    }
+    for (i = 0; i < gGuideLocationCount; i++) {
+        const GuideLocation* l = &gGuideLocations[i];
+        if (sCollected[i] || guide_location_grants_cap(l) != cap) {
+            continue;
+        }
+        if (worth_suggesting(i)) {
+            if (!rec_has(WHY_FOR_MAIN, (s16)i)) {
+                NextRec* r = rec_add(WHY_FOR_MAIN, TARGET_LOCATION, (s16)i);
+                if (r != NULL) {
+                    r->cap = cap;
+                    r->extra = step;
+                }
+            }
+            return;
+        }
+        if (!sReachable[i]) {
+            s16 missing[GUIDE_REQ_TERMS + 6];
+            s32 nm = guide_scene_missing(l->sceneId, &sCaps, missing, 6);
+            s32 k;
+            nm += missing_caps_for(&l->req, missing + nm, GUIDE_REQ_TERMS);
+            for (k = 0; k < nm; k++) {
+                if (missing[k] != cap) {
+                    suggest_for_cap(missing[k], step, depth + 1);
+                }
+            }
+            return;
+        }
+    }
+}
+
 // ------------------------------------------------------------------------------------------------
 // Engine
 // ------------------------------------------------------------------------------------------------
@@ -212,7 +260,7 @@ static void compute(PlayState* play) {
     for (i = 0; i < gGuideLocationCount; i++) {
         const GuideLocation* l = &gGuideLocations[i];
         sCollected[i] = (l->checkType != CHECK_NONE) && guide_location_collected(play, l);
-        sReachable[i] = guide_req_met(&l->req, &sCaps);
+        sReachable[i] = guide_location_reachable(l, &sCaps);
     }
 
     // 1-2. Main quest
@@ -221,23 +269,16 @@ static void compute(PlayState* play) {
         s32 step = guide_quest_current_step(play, mq);
         if (step >= 0 && step < mq->stepCount) {
             const GuideQuestStep* s = &mq->steps[step];
-            if (guide_req_met(&s->req, &sCaps)) {
+            if (guide_step_reachable(s, &sCaps)) {
                 rec_add(WHY_MAIN, TARGET_QUEST, 0);
             } else {
-                s16 missing[GUIDE_REQ_TERMS];
-                s32 nm = missing_caps_for(&s->req, missing, GUIDE_REQ_TERMS);
+                s16 missing[GUIDE_REQ_TERMS + 6];
+                // Getting into the region comes first (e.g. the Bow for the icicles before anything up north).
+                s32 nm = guide_scene_missing(s->sceneId, &sCaps, missing, 6);
                 s32 k;
+                nm += missing_caps_for(&s->req, missing + nm, GUIDE_REQ_TERMS);
                 for (k = 0; k < nm; k++) {
-                    for (i = 0; i < gGuideLocationCount; i++) {
-                        if (worth_suggesting(i) && guide_location_grants_cap(&gGuideLocations[i]) == missing[k]) {
-                            NextRec* r = rec_add(WHY_FOR_MAIN, TARGET_LOCATION, (s16)i);
-                            if (r != NULL) {
-                                r->cap = missing[k];
-                                r->extra = (s16)step;
-                            }
-                            break;
-                        }
-                    }
+                    suggest_for_cap(missing[k], (s16)step, 0);
                 }
             }
         }
@@ -354,7 +395,7 @@ static void compute(PlayState* play) {
     for (q = 1; q < gGuideQuestCount && sRecCount < NEXT_MAX - 1; q++) {
         const GuideQuest* sq = &gGuideQuests[q];
         s32 step = guide_quest_current_step(play, sq);
-        if (sq->steps != NULL && step >= 0 && step < sq->stepCount && guide_req_met(&sq->steps[step].req, &sCaps) &&
+        if (sq->steps != NULL && step >= 0 && step < sq->stepCount && guide_step_reachable(&sq->steps[step], &sCaps) &&
             !too_late(sq->steps[step].title)) {
             rec_add(WHY_SIDE, TARGET_QUEST, (s16)q);
         }
@@ -382,6 +423,14 @@ static void compute(PlayState* play) {
 static const char* sTempleNames[4] = { "Woodfall Temple", "Snowhead Temple", "Great Bay Temple",
                                        "Stone Tower Temple" };
 
+static void enter_tip(char* p, char* end, s16 sceneId) {
+    const char* tip = guide_scene_how_to_enter(sceneId, &sCaps);
+    if (tip != NULL) {
+        p = ui_str(p, end, "  Getting there: ");
+        ui_str(p, end, tip);
+    }
+}
+
 static void rec_texts(PlayState* play, const NextRec* r, char* title, s32 ts, char* detail, s32 ds, char* why,
                       s32 ws, const char** chip) {
     char* tend = title + ts;
@@ -402,7 +451,8 @@ static void rec_texts(PlayState* play, const NextRec* r, char* title, s32 ts, ch
             if (guide_time_advice(s->title, detail, ds - 2, false) != 0) {
                 p = ui_str(detail + ui_strlen(detail), dend, " ");
             }
-            ui_str(p, dend, (s->detail != NULL) ? s->detail : "");
+            p = ui_str(p, dend, (s->detail != NULL) ? s->detail : "");
+            enter_tip(p, dend, s->sceneId);
             p = ui_str(why, wend, q->name);
             p = ui_str(p, wend, "  -  ");
             ui_str(p, wend, ui_scene_or_anywhere(s->sceneId));
@@ -418,7 +468,8 @@ static void rec_texts(PlayState* play, const NextRec* r, char* title, s32 ts, ch
             if (guide_time_advice(l->name, detail, ds - 2, false) != 0) {
                 p = ui_str(detail + ui_strlen(detail), dend, " ");
             }
-            ui_str(p, dend, (l->hint != NULL) ? l->hint : "");
+            p = ui_str(p, dend, (l->hint != NULL) ? l->hint : "");
+            enter_tip(p, dend, l->sceneId);
             if (r->why == WHY_FOR_MAIN) {
                 p = ui_str(why, wend, "The story needs ");
                 p = ui_str(p, wend, ui_cap_name(r->cap));
@@ -558,7 +609,7 @@ static void on_auto(RecompuiResource resource, const RecompuiEventData* data, vo
 }
 
 static void fill_cards(PlayState* play) {
-    char title[96], detail[320], why[160];
+    char title[96], detail[640], why[160];
     s32 i;
 
     for (i = 0; i < NEXT_MAX; i++) {

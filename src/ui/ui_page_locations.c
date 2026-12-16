@@ -495,7 +495,7 @@ void ui_locations_refresh(PlayState* play) {
     for (i = 0; i < sCount; i++) {
         const GuideLocation* l = &gGuideLocations[i];
         sCollected[i] = (l->checkType != CHECK_NONE) && guide_location_collected(play, l);
-        sReachable[i] = guide_req_met(&l->req, &gUiCaps);
+        sReachable[i] = guide_location_reachable(l, &gUiCaps);
     }
     // Keep the page and the open row if the list is unchanged (e.g. reopening the guide).
     {
