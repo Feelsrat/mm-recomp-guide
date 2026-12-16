@@ -43,6 +43,7 @@ jobs:
 
       - name: Build mod
         run: |
+          make version-check
           make -j"$(nproc)"
           ./tools/RecompModTool mod.toml build
 

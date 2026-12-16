@@ -658,7 +658,7 @@ void ui_next_build(RecompuiContext ctx, RecompuiResource page) {
     sAutoBtn = ui_button(ctx, top, "Auto-follow: On", BUTTONSTYLE_SECONDARY, on_auto, NULL);
     recompui_set_min_width(sAutoBtn, 300.0f, UNIT_DP);
     sHeader = ui_label(ctx, top,
-                       "Best next steps for your save, updated live. Auto-follow tracks the top one for you.",
+                       "Hero's Journal " HJ_VERSION ". Best next steps for your save, updated live. Auto-follow tracks the top one for you.",
                        LABELSTYLE_SMALL, &kUiDim);
     ui_grow(sHeader);
 

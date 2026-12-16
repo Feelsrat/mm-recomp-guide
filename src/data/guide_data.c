@@ -610,7 +610,7 @@ typedef enum GuideRegion {
     REG_SNOWHEAD,     // the giant Goron on the Path to Snowhead: Goron Lullaby
     REG_GREAT_BAY,    // fence at Termina Field's west exit: Epona
     REG_IKANA_ROAD,   // fence at Termina Field's east exit: Epona
-    REG_IKANA_CANYON, // Hookshot + Garo's Mask to enter, Ice Arrows to climb the river
+    REG_IKANA_CANYON, // Garo's Mask + Hookshot at the cliff on the Road to Ikana
     REG_RANCH,        // boulder on Milk Road: Powder Keg
     REG_WOODFALL,     // poisoned swamp to Woodfall and the Deku Palace: Deku Mask
     REG_COUNT
@@ -638,9 +638,9 @@ static const GuideRegionGate sRegionGates[REG_COUNT] = {
                          "A fence blocks Termina Field's east exit to Ikana: jump it on Epona (Epona's Song, Romani "
                          "Ranch)." },
     [REG_IKANA_CANYON] = { REG_IKANA_ROAD, { OWL_WARP_IKANA_CANYON, OWL_WARP_STONE_TOWER },
-                           { CAP_HOOKSHOT, CAP_MASK_GARO, CAP_ICE_ARROW, CAP_BOW, CAP_MAGIC },
-                           "To enter Ikana Canyon, hookshot across on the Road to Ikana and wear Garo's Mask at the "
-                           "entrance; in the canyon, freeze the Octoroks with Ice Arrows to climb up." },
+                           { CAP_HOOKSHOT, CAP_MASK_GARO, -1 },
+                           "To enter Ikana Canyon, wear Garo's Mask at the big cliff on the Road to Ikana and hookshot "
+                           "up the tree it reveals. Inside, freeze the Octoroks with Ice Arrows to climb the river." },
     [REG_RANCH] = { REG_NONE, { -1, -1 }, { CAP_POWDER_KEG, -1 },
                     "A boulder blocks Milk Road: blow it up with a Powder Keg (Goron Link, Goron Village)." },
     [REG_WOODFALL] = { REG_NONE, { OWL_WARP_WOODFALL, -1 }, { CAP_DEKU, -1 },

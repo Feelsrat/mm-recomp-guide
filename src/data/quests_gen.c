@@ -11,89 +11,109 @@ static const GuideQuestStep sQuest0Steps[] = {
       SCENE_BACKTOWN, ACTOR_EN_BOM_BOWL_MAN, (s16)(0), (s16)(0), CHECK_WEEKEVENTREG, (u16)(WEEKEVENTREG_BOMBERS_NOTEBOOK_EVENT_LEARNED_SECRET_CODE),
       { { { 0 } } } }, // req: none
     { "Get your Ocarina back",
-      "Night 3 at midnight, climb the Clock Tower and knock the Ocarina out of Skull Kid's hand; play the Song of Time.",
+      "Night 3 at midnight, climb the Clock Tower and knock the Ocarina out of Skull Kid's hand with a Deku bubble; play the Song of Time.",
       SCENE_OKUJOU, ACTOR_DM_STK, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_SONG_TIME),
-      { { { R(CAP_BOW) }, { R(CAP_ZORA) }, { R(CAP_DEKU), R(CAP_MAGIC) } } } }, // req: MMR SongTime
+      { { { R(CAP_MAGIC) } } } }, // req: manual
     { "Learn the Song of Healing",
       "Return to the Happy Mask Salesman inside the Clock Tower to break the Deku curse.",
       SCENE_INSIDETOWER, ACTOR_EN_OSN, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_SONG_HEALING),
       { { { R(CAP_SONG_TIME) } } } }, // req: manual
     { "Learn the Sonata of Awakening",
-      "Reach the Deku Palace in the Southern Swamp and free the captured monkey in the king's chamber as Deku Link.",
+      "In the Southern Swamp, find Koume in the Woods of Mystery, bring her the Red Potion from Kotake (Magic Hags' Potion Shop) and take the boat to the Deku Palace. As Deku Link, sneak through the palace garden and free the monkey in the king's chamber.",
       SCENE_DEKU_KING, ACTOR_EN_MNK, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_SONG_SONATA),
-      { { { R(CAP_BOTTLE), R(CAP_DEKU), R(CAP_SONG_TIME) }, { R(CAP_DEKU), R(CAP_SONG_STORMS), R(CAP_ZORA) }, { R(CAP_BOW), R(CAP_DEKU), R(CAP_SONG_STORMS), R(CAP_SONG_TIME) } } } }, // req: MMR SongSonata
+      { { { R(CAP_DEKU) } } } }, // req: manual
+    { "Get the Hero's Bow",
+      "Play the Sonata of Awakening on the Woodfall platform to raise the temple; the Hero's Bow is in the chest after the Dinolfos fight.",
+      SCENE_MITURIN, -1, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_BOW),
+      { { { R(CAP_DEKU), R(CAP_SONATA) } } } }, // req: manual
     { "Clear Woodfall Temple (Odolwa)",
-      "Play the Sonata on the Woodfall platform, get the Hero's Bow inside and defeat Odolwa.",
+      "Use the Bow to finish Woodfall Temple and defeat Odolwa.",
       SCENE_MITURIN_BS, -1, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_REMAINS_ODOLWA),
-      { { { R(CAP_BOW), R(CAP_DEKU), R(CAP_FIERCE_DEITY), R(CAP_SONATA), R(CAP_SONG_TIME) }, { R(CAP_BOW), R(CAP_DEKU), R(CAP_GORON), R(CAP_SONATA), R(CAP_SONG_TIME) }, { R(CAP_BOW), R(CAP_DEKU), R(CAP_SONATA), R(CAP_SONG_TIME), R(CAP_SWORD) } } } }, // req: MMR RemainsOdolwa
+      { { { R(CAP_BOW), R(CAP_DEKU), R(CAP_SONATA) } } } }, // req: manual
     { "Learn the Oath to Order",
       "After the first boss, the Giants teach you the Oath to Order.",
       SCENE_KYOJINNOMA, -1, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_SONG_OATH),
-      { { { R(CAP_FIERCE_DEITY), R(CAP_STONE_TOWER_INVERTED_ACCESS) }, { R(CAP_MASK_GIANT), R(CAP_STONE_TOWER_INVERTED_ACCESS), R(CAP_SWORD) }, { R(CAP_DEKU), R(CAP_REMAINS_ODOLWA), R(CAP_SONATA), R(CAP_ZORA) } } } }, // req: MMR SongOath
+      { { { R(CAP_REMAINS_ODOLWA) } } } }, // req: manual
+    { "Get the Lens of Truth",
+      "Shoot down the icicles on Termina Field's north path with the Bow and go up to Goron Village. The Lens of Truth is in the cave on the ledge near the Goron Village owl statue.",
+      SCENE_11GORONNOSATO, -1, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_LENS_OF_TRUTH),
+      { { { R(CAP_MAGIC) } } } }, // req: manual
     { "Get the Goron Mask",
-      "In Mountain Village, use the Lens of Truth to follow Darmani's ghost to the Goron Graveyard and heal him.",
+      "In Mountain Village, use the Lens of Truth to follow Darmani's ghost to the Goron Graveyard and play the Song of Healing.",
       SCENE_GORON_HAKA, ACTOR_EN_GG, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_MASK_GORON),
-      { { { R(CAP_ADULT_WALLET), R(CAP_BOTTLE), R(CAP_IKANA_CANYON_ACCESS), R(CAP_LENS), R(CAP_MASK_GIBDO), R(CAP_SONG_SOARING) }, { R(CAP_BOMBS), R(CAP_BOW), R(CAP_LENS), R(CAP_MAGIC), R(CAP_SONG_HEALING), R(CAP_SONG_TIME) }, { R(CAP_BOTTLE), R(CAP_IKANA_CANYON_ACCESS), R(CAP_LENS), R(CAP_MASK_GIBDO), R(CAP_MASK_SCENTS), R(CAP_SONG_SOARING) } } } }, // req: MMR MaskGoron
+      { { { R(CAP_LENS), R(CAP_SONG_HEALING) } } } }, // req: manual
     { "Learn the Goron Lullaby",
-      "Learn the intro from the Goron Elder, then the full song from his crying son in the Goron Shrine.",
+      "As Goron Link, talk to the Elder's crying son in the Goron Shrine. Scoop hot spring water next to Darmani's grave and pour it on the frozen Goron Elder near Snowhead to learn the Lullaby Intro, then play it for the son.",
       SCENE_16GORON_HOUSE, ACTOR_EN_GK, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_SONG_LULLABY),
-      { { { R(CAP_ADULT_WALLET), R(CAP_BOTTLE), R(CAP_IKANA_CANYON_ACCESS), R(CAP_MASK_GIBDO), R(CAP_SONG_SOARING) }, { R(CAP_BOTTLE), R(CAP_IKANA_CANYON_ACCESS), R(CAP_MASK_GIBDO), R(CAP_MASK_SCENTS), R(CAP_SONG_SOARING) }, { R(CAP_BOW), R(CAP_FIRE_ARROW), R(CAP_GORON), R(CAP_MAGIC), R(CAP_SONG_TIME) } } } }, // req: MMR SongLullaby
+      { { { R(CAP_BOTTLE), R(CAP_GORON) } } } }, // req: manual
+    { "Get the Fire Arrows",
+      "Play the Goron Lullaby as Goron Link to put the giant Goron on the Path to Snowhead to sleep, then get the Fire Arrows from Wizzrobe in Snowhead Temple.",
+      SCENE_HAKUGIN, -1, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_ARROW_FIRE),
+      { { { R(CAP_GORON), R(CAP_LULLABY) } } } }, // req: manual
     { "Clear Snowhead Temple (Goht)",
-      "Put the giant Goron blocking Snowhead to sleep, get the Fire Arrows in the temple and defeat Goht.",
+      "Melt the ice with Fire Arrows to finish Snowhead Temple and defeat Goht.",
       SCENE_HAKUGIN_BS, -1, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_REMAINS_GOHT),
-      { { { R(CAP_BOW), R(CAP_FIRE_ARROW), R(CAP_GORON), R(CAP_LULLABY), R(CAP_MAGIC), R(CAP_SONG_TIME) } } } }, // req: MMR RemainsGoht
+      { { { R(CAP_FIRE_ARROW), R(CAP_GORON), R(CAP_LULLABY) } } } }, // req: manual
+    { "Get a Powder Keg",
+      "In Goron Village, melt the ice in front of the Powder Keg Goron's cave with a Fire Arrow, then pass his test as Goron Link.",
+      SCENE_11GORONNOSATO, -1, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_POWDER_KEG),
+      { { { R(CAP_FIRE_ARROW), R(CAP_GORON) } } } }, // req: manual
     { "Learn Epona's Song",
-      "Break the boulder on Milk Road with a Powder Keg and pass Romani's lesson at Romani Ranch.",
+      "On Day 1, blow up the boulder on Milk Road with a Powder Keg and pass Romani's lesson at Romani Ranch.",
       SCENE_F01, ACTOR_EN_MA4, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_SONG_EPONA),
-      { { { R(CAP_GORON), R(CAP_POWDER_KEG) } } } }, // req: MMR SongEpona
+      { { { R(CAP_GORON), R(CAP_POWDER_KEG) } } } }, // req: manual
     { "Get the Zora Mask",
-      "Push Mikau to the shore of Great Bay Coast and play the Song of Healing.",
+      "Jump the fence at Termina Field's west exit on Epona. At Great Bay Coast, push Mikau to the shore and play the Song of Healing.",
       SCENE_30GYOSON, ACTOR_EN_ZOG, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_MASK_ZORA),
-      { { { R(CAP_SONG_EPONA), R(CAP_SONG_HEALING), R(CAP_SONG_TIME) } } } }, // req: MMR MaskZora
+      { { { R(CAP_SONG_EPONA), R(CAP_SONG_HEALING) } } } }, // req: manual
     { "Get the Hookshot",
-      "Infiltrate the Pirates' Fortress and take the Hookshot from its chest; recover the Zora eggs there.",
+      "Swim as Zora through the Pirates' Fortress sewer, shoot the beehive in the main room to send the guard away and take the Hookshot; recover the Zora eggs there.",
       SCENE_PIRATE, ACTOR_EN_BOX, (s16)(0x001F), (s16)(0x02), CHECK_INV_SLOT, (u16)(SLOT_HOOKSHOT),
-      { { { R(CAP_BOW), R(CAP_ZORA) }, { R(CAP_DEKU), R(CAP_MAGIC), R(CAP_ZORA) } } } }, // req: MMR ItemHookshot
+      { { { R(CAP_BOW), R(CAP_ZORA) } } } }, // req: manual
     { "Learn the New Wave Bossa Nova",
-      "Bring all seven Zora eggs to the Marine Research Lab and play your guitar as Zora.",
+      "Bring all seven Zora eggs (four from the Pirates' Fortress, three from Pinnacle Rock with the Seahorse) to the Marine Research Lab and play your guitar as Zora.",
       SCENE_LABO, -1, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_SONG_BOSSA_NOVA),
-      { { { R(CAP_BOTTLE), R(CAP_BOW), R(CAP_HOOKSHOT), R(CAP_PICTOGRAPH) }, { R(CAP_BOTTLE), R(CAP_DEKU), R(CAP_HOOKSHOT), R(CAP_MAGIC), R(CAP_PICTOGRAPH) } } } }, // req: MMR SongNewWaveBossaNova
+      { { { R(CAP_BOTTLE), R(CAP_HOOKSHOT), R(CAP_PICTOGRAPH), R(CAP_ZORA) } } } }, // req: manual
     { "Get the Ice Arrows",
-      "Ride the turtle to Great Bay Temple and defeat Wart for the Ice Arrows.",
+      "Play the New Wave Bossa Nova for the turtle at Zora Cape, ride to Great Bay Temple and defeat Wart for the Ice Arrows.",
       SCENE_SEA, -1, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_ARROW_ICE),
-      { { { R(CAP_GREAT_BAY_TEMPLE_ACCESS) } } } }, // req: MMR ItemIceArrow
+      { { { R(CAP_BOSSA_NOVA), R(CAP_ZORA) } } } }, // req: manual
     { "Clear Great Bay Temple (Gyorg)",
-      "Use the Ice Arrows to finish the temple and defeat Gyorg.",
+      "Use the Ice and Fire Arrows to finish the temple and defeat Gyorg.",
       SCENE_SEA_BS, -1, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_REMAINS_GYORG),
-      { { { R(CAP_BOW), R(CAP_FIRE_ARROW), R(CAP_GREAT_BAY_TEMPLE_ACCESS), R(CAP_ICE_ARROW), R(CAP_MAGIC) } } } }, // req: MMR RemainsGyorg
+      { { { R(CAP_BOSSA_NOVA), R(CAP_FIRE_ARROW), R(CAP_ICE_ARROW), R(CAP_ZORA) } } } }, // req: manual
     { "Get the Garo's Mask",
-      "Win the Gorman brothers' horse race on Epona to get past the Ikana Canyon guard.",
+      "Win the Gorman brothers' horse race on Epona (Gorman Track on Milk Road, Day 1 or 2).",
       SCENE_KOEPONARACE, ACTOR_EN_IN, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_MASK_GARO),
-      { { { R(CAP_SONG_EPONA), R(CAP_SONG_TIME) } } } }, // req: MMR MaskGaro
+      { { { R(CAP_SONG_EPONA) } } } }, // req: manual
+    { "Get the Captain's Hat",
+      "Jump the fence at Termina Field's east exit on Epona. At night in Ikana Graveyard, play the Sonata of Awakening at the big grave, beat Captain Keeta in the race and open his chest.",
+      SCENE_BOTI, -1, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_MASK_CAPTAIN),
+      { { { R(CAP_SONATA), R(CAP_SONG_EPONA) } } } }, // req: manual
     { "Learn the Song of Storms",
-      "Beneath Ikana Graveyard on Day 1, learn the Song of Storms from Flat's ghost.",
+      "On Night 1, wear the Captain's Hat in Ikana Graveyard so the Stalchildren open the grave; beat the Iron Knuckle below and read Flat's tombstone.",
       SCENE_HAKASHITA, -1, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_SONG_STORMS),
-      { { { R(CAP_MASK_CAPTAIN) } } } }, // req: MMR SongStorms
+      { { { R(CAP_MASK_CAPTAIN) } } } }, // req: manual
     { "Get the Gibdo Mask",
-      "Play the Song of Storms at the Music Box House waterwheel, enter and heal Pamela's father.",
+      "Wear Garo's Mask at the cliff on the Road to Ikana and hookshot up the tree into Ikana Canyon. Freeze the Octoroks with Ice Arrows to climb, play the Song of Storms for Sharp in the Spring Water Cave, then heal Pamela's father in the Music Box House.",
       SCENE_MUSICHOUSE, ACTOR_EN_HGO, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_MASK_GIBDO),
-      { { { R(CAP_IKANA_CANYON_ACCESS), R(CAP_SONG_STORMS) } } } }, // req: MMR MaskGibdo
+      { { { R(CAP_ICE_ARROW), R(CAP_SONG_HEALING), R(CAP_SONG_STORMS) } } } }, // req: manual
     { "Get the Mirror Shield",
-      "Beneath the Well, trade items with the Gibdos and open the Mirror Shield chest.",
+      "Beneath the Well, wear the Gibdo Mask and give the Gibdos what they ask for, then open the Mirror Shield chest.",
       SCENE_REDEAD, -1, (s16)(0), (s16)(0), CHECK_CUSTOM, (u16)(CUSTOM_SHIELD_MIRROR),
-      { { { R(CAP_IKANA_CANYON_ACCESS), R(CAP_LIGHT_ARROW) }, { R(CAP_BOMBS), R(CAP_BOTTLE), R(CAP_DEKU), R(CAP_IKANA_CANYON_ACCESS), R(CAP_MASK_GIBDO) } } } }, // req: MMR UpgradeMirrorShield
+      { { { R(CAP_BOTTLE), R(CAP_MASK_GIBDO) } } } }, // req: manual
     { "Learn the Elegy of Emptiness",
-      "In the Ancient Castle of Ikana, reflect sunlight with the Mirror Shield and defeat Igos du Ikana.",
+      "In the Ancient Castle of Ikana, reflect sunlight with the Mirror Shield onto the sun blocks, burn the curtains with Fire Arrows and defeat Igos du Ikana.",
       SCENE_IKNINSIDE, -1, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_SONG_ELEGY),
-      { { { R(CAP_IKANA_CANYON_ACCESS), R(CAP_LIGHT_ARROW) }, { R(CAP_DEKU), R(CAP_FIRE_ARROW), R(CAP_IKANA_CANYON_ACCESS), R(CAP_LENS), R(CAP_MIRROR_SHIELD) } } } }, // req: MMR SongElegy
+      { { { R(CAP_DEKU), R(CAP_FIRE_ARROW), R(CAP_LENS), R(CAP_MIRROR_SHIELD) } } } }, // req: manual
     { "Get the Light Arrows",
-      "Climb Stone Tower with Elegy statues, enter the temple and defeat the Garo Master.",
+      "Climb Stone Tower using Elegy statues of your forms, enter the temple and defeat the Garo Master for the Light Arrows.",
       SCENE_INISIE_N, -1, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_ARROW_LIGHT),
-      { { { R(CAP_BOMBS), R(CAP_STONE_TOWER_TEMPLE_ACCESS) }, { R(CAP_GREAT_FAIRY_SWORD), R(CAP_STONE_TOWER_TEMPLE_ACCESS) }, { R(CAP_MASK_BLAST), R(CAP_STONE_TOWER_TEMPLE_ACCESS) } } } }, // req: MMR ItemLightArrow
+      { { { R(CAP_DEKU), R(CAP_ELEGY), R(CAP_GORON), R(CAP_HOOKSHOT), R(CAP_ZORA) } } } }, // req: manual
     { "Clear Stone Tower Temple (Twinmold)",
-      "Flip the temple with a Light Arrow and defeat Twinmold.",
+      "Shoot the red emblem with a Light Arrow to flip the tower, finish the inverted temple and defeat Twinmold.",
       SCENE_INISIE_BS, -1, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_REMAINS_TWINMOLD),
-      { { { R(CAP_FIERCE_DEITY), R(CAP_STONE_TOWER_INVERTED_ACCESS) }, { R(CAP_MASK_GIANT), R(CAP_STONE_TOWER_INVERTED_ACCESS), R(CAP_SWORD) } } } }, // req: MMR RemainsTwinmold
+      { { { R(CAP_ELEGY), R(CAP_LIGHT_ARROW) } } } }, // req: manual
     { "Enter the Moon",
       "Night 3 at midnight, play the Oath to Order on the Clock Tower rooftop to call the Giants, then enter the Moon.",
       SCENE_OKUJOU, -1, (s16)(0), (s16)(0), CHECK_WEEKEVENTREG, (u16)(WEEKEVENTREG_ENTERED_THE_MOON),

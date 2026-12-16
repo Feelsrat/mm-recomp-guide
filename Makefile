@@ -64,3 +64,7 @@ endif
 
 # Print target for debugging
 print-% : ; $(info $* is a $(flavor $*) variable set to [$($*)]) @true
+
+# The version shown in the guide panel must match mod.toml.
+version-check:
+	@grep -q "HJ_VERSION \"v$$(sed -n 's/^version = \"\(.*\)\"/\1/p' mod.toml)\"" src/guide.h || (echo "HJ_VERSION in src/guide.h does not match mod.toml" && false)
