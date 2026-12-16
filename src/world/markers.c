@@ -298,6 +298,18 @@ static void world_resolve_target(PlayState* play) {
         actorId = quest->steps[step].actorId;
         mask = quest->steps[step].actorParamsMask;
         value = quest->steps[step].actorParamsValue;
+        {
+            GuideSubStep ss;
+
+            if (guide_step_substep(play, &quest->steps[step], &ss)) {
+                name = ss.title;
+                sceneId = ss.sceneId;
+                routeHint = ss.detail;
+                actorId = ss.actorId;
+                mask = ss.pmask;
+                value = ss.pval;
+            }
+        }
     } else if (gGuideTarget.type == TARGET_WORLD_OBJ) {
         WorldObj* obj;
         Actor* live = NULL;

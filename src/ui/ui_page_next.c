@@ -445,17 +445,23 @@ static void rec_texts(PlayState* play, const NextRec* r, char* title, s32 ts, ch
             const GuideQuest* q = &gGuideQuests[r->index];
             s32 step = guide_quest_current_step(play, q);
             const GuideQuestStep* s = &q->steps[(step >= 0 && step < q->stepCount) ? step : 0];
+            GuideSubStep ss;
+            bool sub = guide_step_substep(play, s, &ss);
             *chip = (r->why == WHY_MAIN) ? "STORY" : "SIDE";
-            ui_str(title, tend, s->title);
+            ui_str(title, tend, sub ? ss.title : s->title);
             p = detail;
             if (guide_time_advice(s->title, detail, ds - 2, false) != 0) {
                 p = ui_str(detail + ui_strlen(detail), dend, " ");
             }
-            p = ui_str(p, dend, (s->detail != NULL) ? s->detail : "");
-            enter_tip(p, dend, s->sceneId);
+            p = ui_str(p, dend, sub ? ss.detail : ((s->detail != NULL) ? s->detail : ""));
+            enter_tip(p, dend, sub ? ss.sceneId : s->sceneId);
             p = ui_str(why, wend, q->name);
             p = ui_str(p, wend, "  -  ");
-            ui_str(p, wend, ui_scene_or_anywhere(s->sceneId));
+            if (sub) {
+                p = ui_str(p, wend, s->title);
+                p = ui_str(p, wend, "  -  ");
+            }
+            ui_str(p, wend, ui_scene_or_anywhere(sub ? ss.sceneId : s->sceneId));
             break;
         }
         case WHY_FOR_MAIN:

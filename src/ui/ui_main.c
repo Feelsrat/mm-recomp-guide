@@ -107,10 +107,15 @@ bool ui_target_text(PlayState* play, char* buf, s32 size, bool withArea) {
             p = ui_str(p, end, ": complete");
             return true;
         }
-        p = ui_str(p, end, quest->steps[step].title);
-        if (withArea) {
-            p = ui_str(p, end, "  -  ");
-            p = ui_str(p, end, ui_scene_or_anywhere(quest->steps[step].sceneId));
+        {
+            GuideSubStep ss;
+            bool sub = (play != NULL) && guide_step_substep(play, &quest->steps[step], &ss);
+
+            p = ui_str(p, end, sub ? ss.title : quest->steps[step].title);
+            if (withArea) {
+                p = ui_str(p, end, "  -  ");
+                p = ui_str(p, end, ui_scene_or_anywhere(sub ? ss.sceneId : quest->steps[step].sceneId));
+            }
         }
         ui_time_suffix(p, end, quest->steps[step].title);
         return true;

@@ -13,7 +13,7 @@
 #ifndef GUIDE_H
 #define GUIDE_H
 
-#define HJ_VERSION "v0.8.0" // keep in sync with mod.toml (checked by the Makefile)
+#define HJ_VERSION "v0.8.1" // keep in sync with mod.toml (checked by the Makefile)
 
 #include "global.h"
 
@@ -141,6 +141,17 @@ void guide_compute_caps(PlayState* play, GuideCaps* out);              // from l
 bool guide_req_met(const GuideReq* req, const GuideCaps* caps);
 bool guide_location_collected(PlayState* play, const GuideLocation* loc);
 bool guide_step_done(PlayState* play, const GuideQuestStep* step);
+// The part of a story step to do next, read from the live save (e.g. "Scoop hot spring water" before
+// "Learn the Goron Lullaby"). False if the step has no sub-steps or the step itself is next.
+typedef struct GuideSubStep {
+    const char* title;
+    const char* detail;
+    s16 sceneId;
+    s16 actorId;
+    s16 pmask;
+    s16 pval;
+} GuideSubStep;
+bool guide_step_substep(PlayState* play, const GuideQuestStep* step, GuideSubStep* out);
 s32 guide_quest_current_step(PlayState* play, const GuideQuest* quest); // first not-done step, stepCount if finished
 // Region gates on top of the per-location logic (icicles, fences, boulder, ...): src/data/guide_data.c.
 bool guide_scene_open(s16 sceneId, const GuideCaps* caps);

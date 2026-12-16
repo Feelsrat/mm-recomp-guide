@@ -153,12 +153,22 @@ void ui_quests_refresh(PlayState* play) {
             ui_set_shown(c->stepNeeds, false, DISPLAY_BLOCK);
         } else {
             const GuideQuestStep* step = &quest->steps[cur];
-            recompui_set_text(c->stepTitle, step->title);
+            GuideSubStep ss;
+            bool sub = guide_step_substep(play, step, &ss);
+            const char* detail = sub ? ss.detail : step->detail;
+            if (sub) {
+                p = ui_str(buf, end, step->title);
+                p = ui_str(p, end, ":  first, ");
+                ui_str(p, end, ss.title);
+                recompui_set_text(c->stepTitle, buf);
+            } else {
+                recompui_set_text(c->stepTitle, step->title);
+            }
             recompui_set_color(c->stepTitle, &kUiAccent);
-            recompui_set_text(c->stepDetail, (step->detail != NULL && step->detail[0] != '\0') ? step->detail : " ");
-            ui_set_shown(c->stepDetail, step->detail != NULL && step->detail[0] != '\0', DISPLAY_BLOCK);
+            recompui_set_text(c->stepDetail, (detail != NULL && detail[0] != '\0') ? detail : " ");
+            ui_set_shown(c->stepDetail, detail != NULL && detail[0] != '\0', DISPLAY_BLOCK);
             p = ui_str(buf, end, "Where: ");
-            ui_str(p, end, ui_scene_or_anywhere(step->sceneId));
+            ui_str(p, end, ui_scene_or_anywhere(sub ? ss.sceneId : step->sceneId));
             recompui_set_text(c->stepWhere, buf);
             ui_set_shown(c->stepWhere, true, DISPLAY_BLOCK);
             if (gUiCapsValid && !guide_step_reachable(step, &gUiCaps)) {
