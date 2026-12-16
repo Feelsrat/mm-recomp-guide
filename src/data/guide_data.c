@@ -629,8 +629,8 @@ static const GuideRegionGate sRegionGates[REG_COUNT] = {
                        "To reach the mountains, shoot down the icicles blocking Termina Field's north path with the "
                        "Hero's Bow (Woodfall Temple)." },
     [REG_SNOWHEAD] = { REG_MOUNTAIN, { OWL_WARP_SNOWHEAD, -1 }, { CAP_GORON, CAP_LULLABY, -1 },
-                       "A giant Goron blocks the Path to Snowhead: as Goron Link, play the Goron Lullaby to put him "
-                       "to sleep." },
+                       "The Snowhead blizzard is a giant Goron blowing at you: as Goron Link, play the full Goron "
+                       "Lullaby on the drums (no need to reach him) to put him to sleep." },
     [REG_GREAT_BAY] = { REG_NONE, { OWL_WARP_GREAT_BAY_COAST, OWL_WARP_ZORA_CAPE }, { CAP_SONG_EPONA, -1 },
                         "A fence blocks Termina Field's west exit to Great Bay: jump it on Epona (Epona's Song, "
                         "Romani Ranch)." },

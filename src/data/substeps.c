@@ -99,6 +99,75 @@ bool guide_step_substep(PlayState* play, const GuideQuestStep* step, GuideSubSte
         return true;
     }
 
+    // ---- getting past the big obstacles on the way (state from the "entered" week event flags) ----
+    if (ss_streq(step->title, "Get the Hero's Bow") || ss_streq(step->title, "Clear Woodfall Temple (Odolwa)")) {
+        if (!CHECK_WEEKEVENTREG(WEEKEVENTREG_ENTERED_WOODFALL) && !CHECK_WEEKEVENTREG(WEEKEVENTREG_ENTERED_WOODFALL_TEMPLE)) {
+            ss_set(out, "Reach Woodfall",
+                   "The Southern Swamp water is poisoned. As Deku Link, hop across the lily pads and launch from "
+                   "the Deku Flowers to cross it; Woodfall is up the passage at the back of the swamp.",
+                   SCENE_21MITURINMAE, -1, 0, 0);
+            return true;
+        }
+        if (!CHECK_WEEKEVENTREG(WEEKEVENTREG_ENTERED_WOODFALL_TEMPLE)) {
+            ss_set(out, "Raise Woodfall Temple",
+                   "In Woodfall, fly with the Deku Flowers to the Deku platform in front of the ruins, stand on it "
+                   "as Deku Link and play the Sonata of Awakening. The temple rises out of the poisoned water.",
+                   SCENE_21MITURINMAE, -1, 0, 0);
+            return true;
+        }
+        return false;
+    }
+
+    if (ss_streq(step->title, "Get the Fire Arrows") || ss_streq(step->title, "Clear Snowhead Temple (Goht)")) {
+        // z_en_dai.c: Biggoron falls asleep when Goron Link plays the Goron Lullaby in his scene
+        // (OCARINA_SONG_GORON_LULLABY, PLAYER_FORM_GORON); WEEKEVENTREG_30_01 = asleep this cycle.
+        if (!CHECK_WEEKEVENTREG(WEEKEVENTREG_30_01) && !CHECK_WEEKEVENTREG(WEEKEVENTREG_ENTERED_SNOWHEAD_TEMPLE) &&
+            !CHECK_WEEKEVENTREG(WEEKEVENTREG_CLEARED_SNOWHEAD_TEMPLE)) {
+            ss_set(out, "Stop the blizzard: put Biggoron to sleep",
+                   "The blizzard on Snowhead is a giant Goron (Biggoron) blowing at you. As Goron Link, take out "
+                   "the Goron drums and play the full Goron Lullaby; you do not need to reach him. He falls asleep, "
+                   "the wind stops and you can walk on to the temple.",
+                   SCENE_12HAKUGINMAE, ACTOR_EN_DAI, 0, 0);
+            return true;
+        }
+        return false;
+    }
+
+    if (ss_streq(step->title, "Get the Hookshot") && !CHECK_WEEKEVENTREG(WEEKEVENTREG_ENTERED_PIRATES_FORTRESS)) {
+        ss_set(out, "Get into the Pirates' Fortress",
+               "As Zora Link, swim from Great Bay Coast to the Pirates' Fortress and dive into the underwater "
+               "tunnel at its base (the sewer). Inside, hit the switches to open the gates and climb out into the "
+               "fortress.",
+               SCENE_TORIDE, -1, 0, 0);
+        return true;
+    }
+
+    if (ss_streq(step->title, "Get the Gibdo Mask") && !CHECK_WEEKEVENTREG(WEEKEVENTREG_ENTERED_IKANA_CANYON)) {
+        ss_set(out, "Get into Ikana Canyon",
+               "On the Road to Ikana, past the graveyard turn-off, stand at the big cliff wearing Garo's Mask; a "
+               "Garo appears and a tree to hookshot to. Hookshot up and go on into Ikana Canyon.",
+               SCENE_IKANAMAE, -1, 0, 0);
+        return true;
+    }
+
+    if (ss_streq(step->title, "Get the Light Arrows") && !CHECK_WEEKEVENTREG(WEEKEVENTREG_ENTERED_STONE_TOWER_TEMPLE)) {
+        ss_set(out, "Climb Stone Tower",
+               "Play the Elegy of Emptiness in each form to leave a statue of that form, and use the statues to "
+               "hold down the switches that stack the blocks. Climb to the temple door at the top.",
+               SCENE_F40, -1, 0, 0);
+        return true;
+    }
+
+    if (ss_streq(step->title, "Clear Stone Tower Temple (Twinmold)") &&
+        !CHECK_WEEKEVENTREG(WEEKEVENTREG_ENTERED_STONE_TOWER_TEMPLE_INVERTED) &&
+        !CHECK_WEEKEVENTREG(WEEKEVENTREG_ENTERED_STONE_TOWER_INVERTED)) {
+        ss_set(out, "Turn Stone Tower upside down",
+               "Outside the temple entrance at the top of Stone Tower, shoot the red emblem with a Light Arrow. "
+               "The whole tower flips; enter the inverted temple from there.",
+               SCENE_F40, -1, 0, 0);
+        return true;
+    }
+
     if (ss_streq(step->title, "Catch the Clock Town fairy")) {
         if (!CHECK_WEEKEVENTREG(WEEKEVENTREG_08_80)) {
             ss_set(out, "Catch the stray fairy in the Laundry Pool",
