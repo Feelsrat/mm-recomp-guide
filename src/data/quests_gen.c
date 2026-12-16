@@ -43,7 +43,7 @@ static const GuideQuestStep sQuest0Steps[] = {
       SCENE_GORON_HAKA, ACTOR_EN_GG, (s16)(0), (s16)(0), CHECK_INV_SLOT, (u16)(SLOT_MASK_GORON),
       { { { R(CAP_LENS), R(CAP_SONG_HEALING) } } } }, // req: manual
     { "Learn the Goron Lullaby",
-      "As Goron Link, talk to the Elder's crying son in the Goron Shrine. Scoop hot spring water next to Darmani's grave and pour it on the frozen Goron Elder near Snowhead to learn the Lullaby Intro, then play it for the son.",
+      "First talk to the Elder's crying son in the Goron Shrine (the Elder teaches nothing until you have). Scoop hot spring water at Darmani's grave, pour it on the frozen Goron Elder (Day 1 near Goron Village, Day 2 Twin Islands ramp, Day 3 Mountain Village owl statue) and talk to him as Goron Link to learn the Lullaby Intro, then play it for the son.",
       SCENE_16GORON_HOUSE, ACTOR_EN_GK, (s16)(0), (s16)(0), CHECK_QUEST_ITEM, (u16)(QUEST_SONG_LULLABY),
       { { { R(CAP_BOTTLE), R(CAP_GORON) } } } }, // req: manual
     { "Get the Fire Arrows",

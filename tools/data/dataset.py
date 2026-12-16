@@ -422,7 +422,7 @@ QUESTS.append(("Main quest", [
       "SCENE_11GORONNOSATO", slot("LENS_OF_TRUTH"), None, req=[["CAP_MAGIC"]], req_why=V),
     Q("Get the Goron Mask", "In Mountain Village, use the Lens of Truth to follow Darmani's ghost to the Goron Graveyard and play the Song of Healing.",
       "SCENE_GORON_HAKA", slot("MASK_GORON"), "ACTOR_EN_GG", req=[["CAP_LENS", "CAP_SONG_HEALING"]], req_why=V),
-    Q("Learn the Goron Lullaby", "As Goron Link, talk to the Elder's crying son in the Goron Shrine. Scoop hot spring water next to Darmani's grave and pour it on the frozen Goron Elder near Snowhead to learn the Lullaby Intro, then play it for the son.",
+    Q("Learn the Goron Lullaby", "First talk to the Elder's crying son in the Goron Shrine (the Elder teaches nothing until you have). Scoop hot spring water at Darmani's grave, pour it on the frozen Goron Elder (Day 1 near Goron Village, Day 2 Twin Islands ramp, Day 3 Mountain Village owl statue) and talk to him as Goron Link to learn the Lullaby Intro, then play it for the son.",
       "SCENE_16GORON_HOUSE", quest("SONG_LULLABY"), "ACTOR_EN_GK", req=[["CAP_GORON", "CAP_BOTTLE"]], req_why=V),
     Q("Get the Fire Arrows", "Play the Goron Lullaby as Goron Link to put the giant Goron on the Path to Snowhead to sleep, then get the Fire Arrows from Wizzrobe in Snowhead Temple.",
       "SCENE_HAKUGIN", slot("ARROW_FIRE"), None, req=[["CAP_GORON", "CAP_LULLABY"]], req_why=V),

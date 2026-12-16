@@ -13,7 +13,7 @@
 #ifndef GUIDE_H
 #define GUIDE_H
 
-#define HJ_VERSION "v0.8.2" // keep in sync with mod.toml (checked by the Makefile)
+#define HJ_VERSION "v0.8.3" // keep in sync with mod.toml (checked by the Makefile)
 
 #include "global.h"
 

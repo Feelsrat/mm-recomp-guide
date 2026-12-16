@@ -65,17 +65,26 @@ bool guide_step_substep(PlayState* play, const GuideQuestStep* step, GuideSubSte
                    SCENE_16GORON_HOUSE, ACTOR_EN_GK, 0, 0);
             return true;
         }
+        // z_en_jg.c: the Elder only teaches the intro once you have talked to his son this cycle
+        // (WEEKEVENTREG_24_80, set by En_Gk when you talk to him); otherwise he just ends the conversation.
+        if (!CHECK_WEEKEVENTREG(WEEKEVENTREG_24_80)) {
+            ss_set(out, "Talk to the Elder's crying son first",
+                   "In the Goron Shrine, talk to the crying Goron baby. The Elder will not teach you anything "
+                   "until you have done this (once per cycle).",
+                   SCENE_16GORON_HOUSE, ACTOR_EN_GK, 0, 0);
+            return true;
+        }
         if (ss_has_bottled(ITEM_HOT_SPRING_WATER)) {
             s32 day = gSaveContext.save.day;
 
             ss_set(out, "Thaw the Goron Elder (before the water cools)",
                    (day >= 3) ? "Pour the hot spring water on the frozen snowball next to the Mountain Village owl "
-                                "statue, then talk to the Elder as Goron Link to learn the Lullaby Intro."
+                                "statue, then talk to him as Goron Link before he freezes again to learn the Lullaby Intro."
                    : (day == 2) ? "Pour the hot spring water on the frozen snowball by the ramp in the Twin Islands, "
-                                  "then talk to the Elder as Goron Link to learn the Lullaby Intro."
+                                  "then talk to him as Goron Link before he freezes again to learn the Lullaby Intro."
                                 : "Pour the hot spring water on the frozen snowball near the Goron Village entrance "
-                                  "(Twin Islands side), then talk to the Elder as Goron Link to learn the Lullaby "
-                                  "Intro.",
+                                  "(Twin Islands side), then talk to him as Goron Link before he freezes "
+                                  "again to learn the Lullaby Intro.",
                    (day >= 3) ? SCENE_10YUKIYAMANOMURA : SCENE_17SETUGEN, ACTOR_EN_JG, 0x0001, 0x0000);
             return true;
         }
