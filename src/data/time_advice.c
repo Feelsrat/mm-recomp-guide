@@ -200,3 +200,124 @@ s32 guide_time_advice(const char* name, char* buf, s32 size, bool shortForm) {
         return 2;
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Opening hours of places behind scheduled doors (EnDoor schedule scripts, ovl_En_Door/scheduleScripts.schl:
+// a schedule returning none means the door opens). Minutes of the day; from > to wraps past midnight.
+// ---------------------------------------------------------------------------------------------
+typedef struct GuideOpenHours {
+    s16 sceneId;
+    u8 days;   // bit 0 = day 1, bit 1 = day 2, bit 2 = day 3
+    u16 from;
+    u16 to;
+} GuideOpenHours;
+
+#define HM(h, m) ((h) * 60 + (m))
+static const GuideOpenHours sOpenHours[] = {
+    { SCENE_MILK_BAR, 7, HM(10, 0), HM(21, 0) },          // + 22:00-05:00 with Romani's Mask (below)
+    { SCENE_AYASHIISHOP, 7, HM(22, 0), HM(5, 0) },
+    { SCENE_SONCHONOIE, 3, HM(10, 0), HM(20, 0) },
+    { SCENE_SONCHONOIE, 4, HM(10, 0), HM(6, 0) },
+    { SCENE_YADOYA, 3, HM(8, 0), HM(20, 30) },            // always open with the Room Key (below)
+    { SCENE_YADOYA, 4, HM(8, 0), HM(6, 0) },
+    { SCENE_POSTHOUSE, 7, HM(12, 0), HM(13, 0) },
+    { SCENE_POSTHOUSE, 1, HM(15, 0), HM(0, 0) },
+    { SCENE_POSTHOUSE, 4, HM(18, 0), HM(0, 0) },
+    { SCENE_SYATEKI_MIZU, 7, HM(6, 0), HM(22, 0) },
+    { SCENE_SYATEKI_MORI, 7, HM(6, 0), HM(22, 0) },
+    { SCENE_TAKARAYA, 7, HM(6, 0), HM(22, 0) },
+    { SCENE_BOWLING, 7, HM(6, 0), HM(22, 0) },
+    { SCENE_TAKARAKUJI, 7, HM(6, 0), HM(23, 0) },
+    { SCENE_OMOYA, 7, HM(6, 0), HM(20, 0) },
+    { SCENE_F01C, 7, HM(6, 0), HM(20, 0) },
+    { SCENE_F01_B, 7, HM(6, 0), HM(20, 0) },
+};
+
+static bool oh_scene_listed(s16 sceneId) {
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sOpenHours); i++) {
+        if (sOpenHours[i].sceneId == sceneId) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Is the place open at cycle minute t?
+static bool oh_open_at(s16 sceneId, s32 t) {
+    s32 day = t / 1440 + 1;
+    s32 mod = (t % 1440 + 360) % 1440; // minutes since midnight
+    u32 i;
+
+    if (sceneId == SCENE_YADOYA && INV_CONTENT(ITEM_ROOM_KEY) == ITEM_ROOM_KEY) {
+        return true;
+    }
+    if (sceneId == SCENE_MILK_BAR && INV_CONTENT(ITEM_MASK_ROMANI) == ITEM_MASK_ROMANI &&
+        ((mod >= HM(22, 0)) || (mod < HM(5, 0)))) {
+        return true;
+    }
+    if (sceneId == SCENE_POSTHOUSE && day == 2 && CHECK_WEEKEVENTREG(WEEKEVENTREG_28_08) && (mod >= HM(17, 0))) {
+        return true; // Day 2 after the Letter to Kafei was posted: back from deliveries at 17:00
+    }
+    // The night belongs to the day that started at 06:00.
+    for (i = 0; i < ARRAY_COUNT(sOpenHours); i++) {
+        const GuideOpenHours* o = &sOpenHours[i];
+        s32 to = (o->to == 0) ? 1440 : o->to;
+
+        if ((o->sceneId != sceneId) || !(o->days & (1 << (day - 1)))) {
+            continue;
+        }
+        if (o->from < to) {
+            // same calendar day; a window starting before 06:00 would belong to the previous night
+            if ((mod >= o->from) && (mod < to)) {
+                return true;
+            }
+        } else if ((mod >= o->from) || (mod < to)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// "Closed now, opens Day 1 10:00" etc. for scheduled places; 0 = no schedule, 1 = open, 2 = closed.
+s32 guide_place_hours(s16 sceneId, char* buf, s32 size, bool shortForm) {
+    char* p = buf;
+    char* end = buf + size;
+    s32 now = ta_now();
+    s32 t;
+
+    buf[0] = '\0';
+    if (sceneId == SCENE_16GORON_HOUSE) {
+        if (!shortForm) {
+            ta_str(p, end, "Goron Shrine door shut? Talk to the Gatekeeper Goron, or as Goron Link do a Goron "
+                           "Pound right in front of the door (the Gatekeeper rolls around the village and is not "
+                           "always there).");
+        }
+        return shortForm ? 0 : 1;
+    }
+    if (!oh_scene_listed(sceneId) || (now >= T_END)) {
+        return 0;
+    }
+    if (oh_open_at(sceneId, now)) {
+        for (t = now; (t < T_END) && oh_open_at(sceneId, t); t++) {
+        }
+        p = ta_str(p, end, shortForm ? "open until " : "Open now, until ");
+        ta_when(p, end, t);
+        return 1;
+    }
+    for (t = now; (t < T_END) && !oh_open_at(sceneId, t); t++) {
+    }
+    if (t >= T_END) {
+        ta_str(p, end, shortForm ? "closed for this cycle" : "Closed for the rest of this cycle.");
+        return 2;
+    }
+    p = ta_str(p, end, shortForm ? "closed, opens " : "Closed now. It opens ");
+    p = ta_when(p, end, t);
+    if (sceneId == SCENE_MILK_BAR && INV_CONTENT(ITEM_MASK_ROMANI) != ITEM_MASK_ROMANI && !shortForm) {
+        ta_str(p, end, " (at night only with Romani's Mask).");
+    } else if (!shortForm) {
+        ta_str(p, end, ".");
+    }
+    return 2;
+}

@@ -90,6 +90,43 @@ bool guide_step_substep(PlayState* play, const GuideQuestStep* step, GuideSubSte
         return true;
     }
 
+    if (ss_streq(step->title, "Catch the Clock Town fairy")) {
+        if (!CHECK_WEEKEVENTREG(WEEKEVENTREG_08_80)) {
+            ss_set(out, "Catch the stray fairy in the Laundry Pool",
+                   "The Clock Town stray fairy floats in the Laundry Pool (South Clock Town, down the stairs). "
+                   "Catch it by touching it.",
+                   SCENE_ALLEY, ACTOR_EN_ELFORG, 0, 0);
+            return true;
+        }
+        return false; // bring it to the Great Fairy in North Clock Town
+    }
+
+    if (ss_streq(step->title, "Learn the New Wave Bossa Nova")) {
+        if (ss_has_bottled(ITEM_ZORA_EGG)) {
+            ss_set(out, "Bring the Zora eggs to the Marine Research Lab",
+                   "Swim as Zora into the big tank at the Marine Research Lab (Great Bay Coast) and drop the eggs "
+                   "from your bottles. When all seven are there, play your guitar for the babies.",
+                   SCENE_LABO, -1, 0, 0);
+            return true;
+        }
+        if (ss_has_bottled(ITEM_SEAHORSE)) {
+            ss_set(out, "Let the Seahorse out at Pinnacle Rock",
+                   "Swim as Zora to Pinnacle Rock (from Great Bay Coast) and release the Seahorse; follow it, "
+                   "defeat the Deep Pythons and bottle the three eggs.",
+                   SCENE_SINKAI, -1, 0, 0);
+            return true;
+        }
+        if (ss_empty_bottle(out, "Zora eggs are carried in bottles: drink or pour out a bottle first.")) {
+            return true;
+        }
+        ss_set(out, "Collect the Zora eggs",
+               "Four eggs are in the Pirates' Fortress (hookshot to them in the inner rooms, one per bottle; take "
+               "each to the lab when your bottles are full). The last three are at Pinnacle Rock: take a pictograph "
+               "of a pirate, give it to the fisherman in his hut for a Seahorse, then free it at Pinnacle Rock.",
+               SCENE_PIRATE, -1, 0, 0);
+        return true;
+    }
+
     if (ss_streq(step->title, "Learn the Sonata of Awakening")) {
         if (CHECK_WEEKEVENTREG(WEEKEVENTREG_ENTERED_DEKU_PALACE)) {
             return false; // the step itself: the monkey in the king's chamber
@@ -137,3 +174,4 @@ bool guide_step_substep(PlayState* play, const GuideQuestStep* step, GuideSubSte
 
     return false;
 }
+

@@ -13,7 +13,7 @@
 #ifndef GUIDE_H
 #define GUIDE_H
 
-#define HJ_VERSION "v0.8.1" // keep in sync with mod.toml (checked by the Makefile)
+#define HJ_VERSION "v0.8.2" // keep in sync with mod.toml (checked by the Makefile)
 
 #include "global.h"
 
@@ -152,6 +152,8 @@ typedef struct GuideSubStep {
     s16 pval;
 } GuideSubStep;
 bool guide_step_substep(PlayState* play, const GuideQuestStep* step, GuideSubStep* out);
+// Opening hours of places behind scheduled doors, from the EnDoor schedules: 0 = no schedule, 1 = open, 2 = closed.
+s32 guide_place_hours(s16 sceneId, char* buf, s32 size, bool shortForm);
 s32 guide_quest_current_step(PlayState* play, const GuideQuest* quest); // first not-done step, stepCount if finished
 // Region gates on top of the per-location logic (icicles, fences, boulder, ...): src/data/guide_data.c.
 bool guide_scene_open(s16 sceneId, const GuideCaps* caps);

@@ -67,10 +67,14 @@ static bool sync_config(void) {
 // Target
 // ---------------------------------------------------------------------------------------------
 // "  |  Double Time, from Night 1 00:00" when the target is time-gated.
-static void ui_time_suffix(char* p, char* end, const char* name) {
+static void ui_time_suffix(char* p, char* end, const char* name, s16 sceneId) {
     char adv[64];
 
     if (guide_time_advice(name, adv, sizeof(adv), true) != 0) {
+        p = ui_str(p, end, "  |  ");
+        p = ui_str(p, end, adv);
+    }
+    if ((sceneId >= 0) && (guide_place_hours(sceneId, adv, sizeof(adv), true) == 2)) {
         p = ui_str(p, end, "  |  ");
         ui_str(p, end, adv);
     }
@@ -95,7 +99,7 @@ bool ui_target_text(PlayState* play, char* buf, s32 size, bool withArea) {
         if (play != NULL && guide_location_collected(play, loc)) {
             p = ui_str(p, end, "  (got it)");
         } else {
-            ui_time_suffix(p, end, loc->name);
+            ui_time_suffix(p, end, loc->name, loc->sceneId);
         }
         return true;
     }
@@ -116,8 +120,8 @@ bool ui_target_text(PlayState* play, char* buf, s32 size, bool withArea) {
                 p = ui_str(p, end, "  -  ");
                 p = ui_str(p, end, ui_scene_or_anywhere(sub ? ss.sceneId : quest->steps[step].sceneId));
             }
+            ui_time_suffix(p, end, quest->steps[step].title, sub ? ss.sceneId : quest->steps[step].sceneId);
         }
-        ui_time_suffix(p, end, quest->steps[step].title);
         return true;
     }
     if (gGuideTarget.type == TARGET_WORLD_OBJ) {

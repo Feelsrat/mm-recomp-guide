@@ -425,9 +425,14 @@ static const char* sTempleNames[4] = { "Woodfall Temple", "Snowhead Temple", "Gr
 
 static void enter_tip(char* p, char* end, s16 sceneId) {
     const char* tip = guide_scene_how_to_enter(sceneId, &sCaps);
+    char hours[160];
     if (tip != NULL) {
         p = ui_str(p, end, "  Getting there: ");
-        ui_str(p, end, tip);
+        p = ui_str(p, end, tip);
+    }
+    if (guide_place_hours(sceneId, hours, sizeof(hours), false) != 0) {
+        p = ui_str(p, end, "  ");
+        ui_str(p, end, hours);
     }
 }
 
