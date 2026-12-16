@@ -35,6 +35,7 @@ extern const RecompuiColor kUiClear;
 
 // ---- strings (no libc) ----
 char* ui_str(char* dst, char* end, const char* src);
+s32 ui_strlen(const char* s);
 char* ui_int(char* dst, char* end, s32 value);
 s32 ui_strcmp(const char* a, const char* b);
 void ui_strcpy(char* dst, s32 size, const char* src);

@@ -12,6 +12,14 @@ const RecompuiColor kUiCardHi = { 23, 214, 232, 28 };
 const RecompuiColor kUiBorder = { 255, 255, 255, 51 };
 const RecompuiColor kUiClear = { 0, 0, 0, 0 };
 
+s32 ui_strlen(const char* s) {
+    s32 n = 0;
+    while (s[n] != '\0') {
+        n++;
+    }
+    return n;
+}
+
 char* ui_str(char* dst, char* end, const char* src) {
     if (src == NULL) {
         src = "";

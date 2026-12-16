@@ -62,6 +62,23 @@ typedef struct GuideDerivedCap {
 extern const GuideDerivedCap gGuideDerivedCaps[];
 extern const s32 gGuideDerivedCapCount;
 
+// Time windows (time_rules.c). T(day, h, m): minutes since Day 1 06:00; times after midnight belong to the
+// night of `day` (Night 1 02:30 = T(1, 2, 30)). The cycle ends at T(4, 6, 0) = 4320.
+#define T(day, h, m) ((u16)(((day) - 1) * 1440 + ((((h) * 60 + (m)) + 1440 - 360) % 1440)))
+#define T_END 4320
+typedef struct GuideTimeWindow {
+    u16 start; // be there / start from this time
+    u16 end;   // exclusive: too late from this time
+} GuideTimeWindow;
+typedef struct GuideTimeRule {
+    const char* name;     // exact quest step title or location name
+    GuideTimeWindow w[3];
+    u8 count;
+    const char* note;     // why this time, plain words
+} GuideTimeRule;
+extern const GuideTimeRule gGuideTimeRules[];
+extern const s32 gGuideTimeRuleCount;
+
 // Scene names indexed by SCENE_* id.
 extern const char* const gGuideSceneNames[];
 extern const s32 gGuideSceneNameCount;

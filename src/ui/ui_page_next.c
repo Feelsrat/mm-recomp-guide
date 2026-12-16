@@ -135,9 +135,15 @@ static bool fairy_summary_still_useful(const GuideLocation* l) {
     return true;
 }
 
+// A time-gated thing whose last window this cycle has passed is not worth suggesting until the next cycle.
+static bool too_late(const char* name) {
+    char tmp[8];
+    return guide_time_advice(name, tmp, sizeof(tmp), true) == 3;
+}
+
 static bool worth_suggesting(s32 i) {
     const GuideLocation* l = &gGuideLocations[i];
-    if (sCollected[i] || !sReachable[i] || l->checkType == CHECK_NONE) {
+    if (sCollected[i] || !sReachable[i] || l->checkType == CHECK_NONE || too_late(l->name)) {
         return false;
     }
     if (l->checkType == CHECK_STRAY_FAIRY) {
@@ -348,7 +354,8 @@ static void compute(PlayState* play) {
     for (q = 1; q < gGuideQuestCount && sRecCount < NEXT_MAX - 1; q++) {
         const GuideQuest* sq = &gGuideQuests[q];
         s32 step = guide_quest_current_step(play, sq);
-        if (sq->steps != NULL && step >= 0 && step < sq->stepCount && guide_req_met(&sq->steps[step].req, &sCaps)) {
+        if (sq->steps != NULL && step >= 0 && step < sq->stepCount && guide_req_met(&sq->steps[step].req, &sCaps) &&
+            !too_late(sq->steps[step].title)) {
             rec_add(WHY_SIDE, TARGET_QUEST, (s16)q);
         }
         if (sRecCount >= 6) {
@@ -391,7 +398,11 @@ static void rec_texts(PlayState* play, const NextRec* r, char* title, s32 ts, ch
             const GuideQuestStep* s = &q->steps[(step >= 0 && step < q->stepCount) ? step : 0];
             *chip = (r->why == WHY_MAIN) ? "STORY" : "SIDE";
             ui_str(title, tend, s->title);
-            ui_str(detail, dend, (s->detail != NULL) ? s->detail : "");
+            p = detail;
+            if (guide_time_advice(s->title, detail, ds - 2, false) != 0) {
+                p = ui_str(detail + ui_strlen(detail), dend, " ");
+            }
+            ui_str(p, dend, (s->detail != NULL) ? s->detail : "");
             p = ui_str(why, wend, q->name);
             p = ui_str(p, wend, "  -  ");
             ui_str(p, wend, ui_scene_or_anywhere(s->sceneId));
@@ -403,7 +414,11 @@ static void rec_texts(PlayState* play, const NextRec* r, char* title, s32 ts, ch
             const GuideLocation* l = &gGuideLocations[r->index];
             *chip = (r->why == WHY_FOR_MAIN) ? "NEEDED" : (r->why == WHY_UNLOCKS) ? "UNLOCKS" : "GET";
             ui_str(title, tend, l->name);
-            ui_str(detail, dend, (l->hint != NULL) ? l->hint : "");
+            p = detail;
+            if (guide_time_advice(l->name, detail, ds - 2, false) != 0) {
+                p = ui_str(detail + ui_strlen(detail), dend, " ");
+            }
+            ui_str(p, dend, (l->hint != NULL) ? l->hint : "");
             if (r->why == WHY_FOR_MAIN) {
                 p = ui_str(why, wend, "The story needs ");
                 p = ui_str(p, wend, ui_cap_name(r->cap));

@@ -77,6 +77,17 @@ s32 world_match_location(s16 actorId, s16 params); // index into gGuideLocations
 bool world_find_anchor(PlayState* play, s16 actorId, s16 paramsMask, s16 paramsValue, Vec3f* outPos, Vec3f* outAnchor,
                        s8* outRoom);
 
+// route.c: scene graph read from the ROM, loading zones of the current scene
+extern s32 gRouteScenesRead;
+extern s32 gRouteEdges;
+s16 world_route_canon(s16 sceneId);              // cleared/spring/inverted variants -> original scene
+void world_route_step(void);                     // builds the scene graph a few scenes per call
+bool world_route_ready(void);
+s16 world_route_next_hop(s16 from, s16 to);      // next scene on a shortest path, -1 if none
+// Loading zone in this scene that leads toward targetScene; outHop = scene it leads to (-2 = way back out).
+bool world_route_exit_pos(PlayState* play, s16 targetScene, Vec3f* outPos, s16* outHop);
+s16 world_route_target_scene(const char* hint, s16 sceneId); // grottos: the scene the grotto is in
+
 // draw.c / update
 typedef struct WorldMarker {
     Vec3f pos;

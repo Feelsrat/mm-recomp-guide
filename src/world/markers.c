@@ -23,7 +23,8 @@ static u8 sTargetHere = false;     // target is in this scene and has a position
 static Vec3f sTargetAnchor;
 static char sTargetName[40];
 static char sStatus[96];
-static char sHudLine[48];
+static char sHudLine[64];
+static u8 sTargetIsExit = false;  // marker is on the loading zone toward another scene
 
 static s16 sScanSceneId = -1;
 static s32 sScanLayer = -1;
@@ -246,6 +247,7 @@ static s32 world_nearest_of_kind(PlayState* play, u8 kind, Vec3f* outAnchor) {
 static void world_resolve_target(PlayState* play) {
     const char* name = NULL;
     s16 sceneId = -1;
+    const char* routeHint = NULL;
     s16 actorId = -1;
     s16 mask = 0;
     s16 value = 0;
@@ -254,6 +256,7 @@ static void world_resolve_target(PlayState* play) {
 
     sTargetActive = false;
     sTargetHere = false;
+    sTargetIsExit = false;
     sTargetName[0] = '\0';
     sStatus[0] = '\0';
     sHudLine[0] = '\0';
@@ -267,6 +270,7 @@ static void world_resolve_target(PlayState* play) {
         loc = &gGuideLocations[gGuideTarget.index];
         name = loc->name;
         sceneId = loc->sceneId;
+        routeHint = loc->hint;
         actorId = loc->actorId;
         mask = loc->actorParamsMask;
         value = loc->actorParamsValue;
@@ -290,6 +294,7 @@ static void world_resolve_target(PlayState* play) {
         }
         name = quest->steps[step].title;
         sceneId = quest->steps[step].sceneId;
+        routeHint = quest->steps[step].detail;
         actorId = quest->steps[step].actorId;
         mask = quest->steps[step].actorParamsMask;
         value = quest->steps[step].actorParamsValue;
@@ -335,10 +340,41 @@ static void world_resolve_target(PlayState* play) {
     }
     sTargetActive = true;
 
-    if ((sceneId >= 0) && (sceneId != play->sceneId)) {
+    if ((sceneId >= 0) && (world_route_canon(sceneId) != world_route_canon(play->sceneId))) {
+        s16 routeScene = world_route_target_scene(routeHint, sceneId);
+        s16 hop = -1;
+
         str_cat(sStatus, sizeof(sStatus), sTargetName);
         str_cat(sStatus, sizeof(sStatus), " - go to ");
         str_cat(sStatus, sizeof(sStatus), guide_scene_name(sceneId));
+        if ((player != NULL) && (routeScene != world_route_canon(play->sceneId)) &&
+            world_route_exit_pos(play, routeScene, &sTargetAnchor, &hop)) {
+            s32 meters = (s32)(Math_Vec3f_DistXYZ(&player->actor.world.pos, &sTargetAnchor) * 0.03f);
+
+            sTargetHere = true;
+            sTargetIsExit = true;
+            str_cat(sStatus, sizeof(sStatus), (hop == -2) ? ", way out " : ", via ");
+            if (hop >= 0) {
+                str_cat(sStatus, sizeof(sStatus), guide_scene_name(hop));
+                str_cat(sStatus, sizeof(sStatus), " ");
+            }
+            str_cat_int(sStatus, sizeof(sStatus), meters);
+            str_cat(sStatus, sizeof(sStatus), "m");
+            str_cat(sHudLine, sizeof(sHudLine), "> ");
+            str_cat(sHudLine, sizeof(sHudLine), (hop >= 0) ? guide_scene_name(hop) : "Way out");
+            if (world_route_canon(hop) != world_route_canon(sceneId)) {
+                str_cat(sHudLine, sizeof(sHudLine), " (to ");
+                str_cat(sHudLine, sizeof(sHudLine), guide_scene_name(sceneId));
+                str_cat(sHudLine, sizeof(sHudLine), ")");
+            }
+            return;
+        }
+        if (routeScene != sceneId) {
+            // Grotto: the route ends in the scene the grotto is in; the hint says which hole.
+            str_cat(sStatus, sizeof(sStatus), " (a grotto in ");
+            str_cat(sStatus, sizeof(sStatus), guide_scene_name(routeScene));
+            str_cat(sStatus, sizeof(sStatus), ")");
+        }
         str_cat(sHudLine, sizeof(sHudLine), "> ");
         str_cat(sHudLine, sizeof(sHudLine), guide_scene_name(sceneId));
         return;
@@ -542,6 +578,7 @@ void guide_world_update(PlayState* play) {
         world_scan_reset(play);
     }
     world_scan_step(play);
+    world_route_step();
 
     if (--sCapsTimer <= 0) {
         guide_compute_caps(play, &sCaps);
@@ -735,6 +772,10 @@ const char* guide_world_debug_text(PlayState* play) {
     str_cat(sDebug, sizeof(sDebug), " scene ");
     str_cat_int(sDebug, sizeof(sDebug), (play != NULL) ? play->sceneId : -1);
     str_cat(sDebug, sizeof(sDebug), gGuideSettings.showMarkers ? " on" : " OFF");
+    str_cat(sDebug, sizeof(sDebug), " route ");
+    str_cat_int(sDebug, sizeof(sDebug), gRouteScenesRead);
+    str_cat(sDebug, sizeof(sDebug), "/");
+    str_cat_int(sDebug, sizeof(sDebug), gRouteEdges);
     return sDebug;
 }
 
@@ -1108,7 +1149,7 @@ static void world_draw_hud(PlayState* play) {
     if (!sTargetActive) {
         return;
     }
-    if (!sTargetHere && (sHudLine[0] != '\0')) {
+    if ((!sTargetHere || sTargetIsExit) && (sHudLine[0] != '\0')) {
         // Target is in another area: say where to go.
         world_draw_text(play, sHudLine, 30);
     }

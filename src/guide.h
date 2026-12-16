@@ -141,6 +141,9 @@ bool guide_location_collected(PlayState* play, const GuideLocation* loc);
 bool guide_step_done(PlayState* play, const GuideQuestStep* step);
 s32 guide_quest_current_step(PlayState* play, const GuideQuest* quest); // first not-done step, stepCount if finished
 const char* guide_scene_name(s16 sceneId);                              // human name for a scene
+// Time advice for a time-gated quest step title or location name (src/data/time_advice.c).
+// Returns 0 = not time-gated, 1 = right time now, 2 = wait / play Double Time / Inverted Time, 3 = too late.
+s32 guide_time_advice(const char* name, char* buf, s32 size, bool shortForm);
 bool guide_custom_collected(PlayState* play, u16 id);
 
 // ---------------------------------------------------------------------------------------------

@@ -19,6 +19,8 @@ a "only show what I can reach right now" filter, and in-world markers.
   bottles, stray fairies and both Spider Houses, each with a hint on how to get it.
 - **On-screen markers (WoW style)** for your tracked objective (with distance) and nearby uncollected fairies (including ones hidden in pots, crates, barrels, beehives, grass and bubbles), skulltulas, chests and heart pieces. They show through walls,
   plus an arrow at the screen edge when the target is off screen.
+- **Route to other areas:** when your objective is somewhere else, the marker sits on the door or loading zone that takes you one step closer (shortest route through the game's own exit data, read from the ROM at runtime). Grottos route to the area the grotto is in.
+- **Time advice:** for time-gated steps (Room Key, Sakon, Kafei, aliens, Night 3 events, ...) the guide says whether now is the right time, when to play the Song of Double Time, when to slow the clock with the Inverted Song of Time, or that it is too late this cycle. Times come from the decomp's NPC schedules.
 - **Map icons** on the minimap and the pause dungeon map.
 
 All of it is read from your live save and from the game's own scene data while you play. See
